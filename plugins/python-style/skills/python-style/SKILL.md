@@ -1,6 +1,6 @@
 ---
 name: python-style
-description: The user's Python code style conventions for docstrings (Google style), module-level constants and their docstrings, comment banners, abstract methods, logging, type hints, naming, import order and the ordering of methods within a class. Use this whenever writing, editing, refactoring or reviewing Python code, even a small change to an existing file, so that new code matches these conventions.
+description: The user's Python code style conventions for docstrings (Google style), module-level constants and their docstrings, comment banners, comments on the logical steps of a function body, abstract methods, logging, type hints, naming, import order and the ordering of methods within a class. Use this whenever writing, editing, refactoring or reviewing Python code, even a small change to an existing file, so that new code matches these conventions.
 ---
 
 # Python Code Style
@@ -46,6 +46,43 @@ you touch consistent with them.
   ```
 - Derive dependent values from the constants they depend on instead of repeating numbers, for example
   `TABLE_CENTER_X = TABLE_EDGE_X + TABLE_HALF_LENGTH`.
+
+## Comments in Function Bodies
+
+- Organize the body of a function or method into groups of statements that together do one logical step. Separate
+  the groups with one blank line.
+- Put a one-line comment directly above each group. It says what the step does and, when that is not obvious from
+  the code, why it is done. Start it with a capital letter and do not end it with a period.
+- When a step runs only under a configuration option or a condition, say so in the comment ("if configured",
+  "when latched").
+- A comment adds what the code does not show: the reason, the unit, the frame, the edge case or the behaviour of
+  the real system the step mirrors. Do not merely repeat the statement in words, and do not drop such information
+  from an existing comment when regrouping code.
+- A body of one or two statements needs no comment; its docstring is enough.
+- Example:
+  ```python
+  def process_actions(self, actions: torch.Tensor):
+      """Turn the raw action into a joint-position target.
+
+      Args:
+          actions: Raw actions (N, num_joints).
+      """
+      self._raw_actions[:] = actions
+
+      # Squash the raw action to a smooth bound, if configured
+      if self.cfg.squash > 0.0:
+          actions = self.cfg.squash * torch.tanh(actions / self.cfg.squash)
+
+      # Scale each action dimension independently
+      delta = actions * self._scale
+
+      # Choose the anchor to add the delta to: the measured joint positions or, when latched, the previous target
+      joint_pos = self._asset.data.joint_pos.torch[:, self._joint_ids]
+      anchor = self._joint_pos_des if self.cfg.latch_target else joint_pos
+
+      # Add the delta to the anchor and clip to the joint limits
+      self._joint_pos_des[:] = torch.clamp(anchor + delta, self._lower, self._upper)
+  ```
 
 ## Abstract Classes
 
