@@ -4,7 +4,7 @@ Personal Claude Code plugin marketplace.
 
 | Plugin | Skill | What it does |
 | --- | --- | --- |
-| `book-doc` | `book-doc` | Book-style technical guides as HTML and LaTeX/PDF |
+| `book-doc` | `book-doc` | Book-style technical guides as HTML and LaTeX/PDF, with an optional three-column cheat sheet |
 | `python-style` | `python-style` | Python code style conventions |
 | `isaaclab-style` | `isaaclab-config` | Isaac Lab configclass conventions |
 

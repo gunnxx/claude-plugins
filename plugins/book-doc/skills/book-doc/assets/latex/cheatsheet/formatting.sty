@@ -1,0 +1,13 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{formatting}[2026/12/15 Page layout of the three-column cheat sheet]
+% Landscape letter paper with narrow margins, no page numbers and no paragraph indent.
+\RequirePackage[letterpaper,landscape,top=0.45cm,bottom=0.45cm,left=0.4cm,right=0.4cm]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnsep}{10pt}
+\setlength{\tabcolsep}{3pt}
+% The body font of the sheet. The template sets 6 pt type. Redefine this in main.tex for a larger
+% sheet, for example \renewcommand{\cheatsheetfont}{\fontsize{7pt}{8.4pt}\selectfont}.
+\newcommand{\cheatsheetfont}{\fontsize{6pt}{7.2pt}\selectfont}
+\endinput

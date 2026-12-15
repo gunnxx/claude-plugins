@@ -1,0 +1,22 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{dependencies}[2026/12/15 Packages of the three-column cheat sheet]
+% The packages that the cheat sheet needs. The file names and the interface follow the Overleaf
+% "Cheat Sheet Template" by stanlrt (CC BY 4.0, overleaf.com/latex/templates/cheat-sheet-template/ffgyfsvvkfhb).
+% Its three style files are not published on the gallery page, so these are written to match its
+% main.tex and its preview PDF.
+\RequirePackage[T1]{fontenc}
+\RequirePackage{lmodern}
+% Let the large operators scale with the text, since Latin Modern fixes them at 10 pt.
+\DeclareFontFamily{OMX}{lmex}{}
+\DeclareFontShape{OMX}{lmex}{m}{n}{<->lmex10}{}
+\RequirePackage{amsmath,amssymb,mathtools}
+\RequirePackage{graphicx}
+\RequirePackage{multicol}
+\RequirePackage{array,booktabs}
+% Keep a double hyphen in monospaced text, as in a command-line flag, from joining into a dash.
+\RequirePackage{microtype}
+\DisableLigatures[-]{family=tt*}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning}
+\endinput

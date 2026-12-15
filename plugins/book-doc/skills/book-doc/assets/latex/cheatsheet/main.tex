@@ -1,0 +1,50 @@
+\documentclass{article}
+\usepackage{dependencies, formatting, cheatsheet}
+
+% The stretch of the lines inside a box. Use the first for text and the second for boxes that are
+% mostly displayed math or code.
+\newcommand{\textStrech}{1.22}
+\newcommand{\mathStrech}{1.1}
+% The template sets 6 pt type. Seven points reads better on paper and still holds a 62 character
+% line of code in one column.
+\renewcommand{\cheatsheetfont}{\fontsize{7pt}{8.4pt}\selectfont}
+
+\newcommand{\cc}[1]{\texttt{#1}}       % an identifier in running text
+\newcommand{\gap}{\par\vspace{3pt}}    % a small break between two thoughts in one box
+
+\begin{document}
+% Arg 1 is the title of the sheet and may be empty. Arg 2 is the space between boxes.
+\begin{cheatsheet}{TITLE OF THE SHEET}{2pt}
+
+% Arg 1 is the box title, arg 2 the line stretch, arg 3 the contents.
+\cheatbox{A box of text}{\textStrech}{
+    One idea per box, in short complete sentences. A \textbf{term} is bold where it is defined, and an
+    identifier is written \cc{like\_this}.
+    \gap
+    \cheathead{A run-in head.} A second thought in the same box.
+}
+
+\cheatbox{A box with math}{\mathStrech}{
+    Introduce each symbol before the display.
+    \[ \dot e = -K_p\,e \quad\Longrightarrow\quad e(t) = e(0)\,e^{-K_p t} \]
+}
+
+\cheatbox{A box with a table}{\textStrech}{
+    % R{width} is a ragged-right paragraph column. Give the widths as fractions of \linewidth.
+    \begin{tabular}{@{}lR{0.3\linewidth}R{0.45\linewidth}@{}}
+        & \textbf{First} & \textbf{Second} \\ \hline
+        Row & a cell & another cell
+    \end{tabular}
+}
+
+\cheatbox{A box with code}{1.12}{
+    % Arg 1 of \cheatcode is the indent in steps of four characters. Escape _ # % { } with a backslash.
+    \cheatcode{0}{def \_on\_timer(self):  \# the control loop}
+    \cheatcode{1}{if self.\_q is None:}
+    \cheatcode{2}{return}
+}
+
+% \columnbreak    % forces the next box to the top of the next column
+
+\end{cheatsheet}
+\end{document}

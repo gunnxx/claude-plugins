@@ -8,7 +8,7 @@
     {
       "name": "book-doc",
       "source": "./plugins/book-doc",
-      "description": "Book-style technical guides as HTML (light/dark, SVG figures, KaTeX) and as a LaTeX scribe-notes PDF."
+      "description": "Book-style technical guides as HTML (light/dark, SVG figures, KaTeX) and as a LaTeX scribe-notes PDF, with an optional three-column cheat sheet."
     },
     {
       "name": "python-style",

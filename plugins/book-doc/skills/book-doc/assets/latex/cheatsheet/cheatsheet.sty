@@ -1,0 +1,57 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{cheatsheet}[2026/12/15 Boxes of the three-column cheat sheet]
+% \begin{cheatsheet}{title}{box spacing} ... \end{cheatsheet}   three columns of boxes
+% \cheatbox{title}{stretch}{contents}                           one titled box
+% \cheatboxfigure{width}{file}{caption}                         a centred picture inside a box
+% These three follow the Overleaf "Cheat Sheet Template" by stanlrt (CC BY 4.0). Additions:
+% \cheatcode{indent}{text}   one line of monospaced code, indented by that many steps
+% \cheathead{text}           a bold run-in head inside a box
+% R{width}                  a table column of that width, set ragged right
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newlength{\cheat@boxsep}
+\newlength{\cheat@inner}
+\tikzset{
+  cheat box/.style={draw=black, fill=white, very thick, rectangle, rounded corners,
+                    inner xsep=7pt, inner ysep=9pt},
+  cheat title/.style={fill=black, text=white, font=\bfseries, inner xsep=4pt, inner ysep=2pt},
+}
+
+\newenvironment{cheatsheet}[2]{%
+  \setlength{\cheat@boxsep}{#2}%
+  \cheatsheetfont
+  \def\cheat@tmp{#1}%
+  \ifx\cheat@tmp\@empty\else
+    {\centering\fontsize{12pt}{14pt}\selectfont\bfseries #1\par}\vspace{5pt}%
+  \fi
+  \begin{multicols*}{3}\raggedcolumns
+}{\end{multicols*}}
+
+% A box cannot break across columns, so keep each one shorter than a column.
+\newcommand{\cheatbox}[3]{%
+  \par\noindent
+  \setlength{\cheat@inner}{\dimexpr\columnwidth-14pt-1.2pt\relax}%
+  \begin{tikzpicture}
+    \node[cheat box] (box) {%
+      \begin{minipage}{\cheat@inner}%
+        \cheatsheetfont\linespread{#2}\selectfont
+        \raggedright
+        \setlength{\abovedisplayskip}{3pt plus 1pt}\setlength{\belowdisplayskip}{3pt plus 1pt}%
+        \setlength{\abovedisplayshortskip}{1pt}\setlength{\belowdisplayshortskip}{3pt}%
+        #3%
+      \end{minipage}};
+    \def\cheat@tmp{#1}%
+    \ifx\cheat@tmp\@empty\else
+      \node[cheat title, right=8pt] at (box.north west) {#1};
+    \fi
+  \end{tikzpicture}\par\vspace{\cheat@boxsep}}
+
+\newcommand{\cheatboxfigure}[3]{%
+  \begin{center}
+    \includegraphics[width=#1\linewidth]{#2}%
+    \def\cheat@tmp{#3}\ifx\cheat@tmp\@empty\else\\#3\fi
+  \end{center}}
+
+% One indent step is four characters of the monospaced font.
+\newcommand{\cheatcode}[2]{{\ttfamily\hspace*{#1\dimexpr 2.1em\relax}#2\par}}
+\newcommand{\cheathead}[1]{\textbf{#1}\enspace}
+\endinput

@@ -1,6 +1,6 @@
 ---
 name: book-doc
-description: Write a self-contained, book-style technical guide as an HTML page with light and dark mode, inline SVG diagrams and KaTeX math, then convert it to LaTeX in the scribe-notes template (header block, Outline, contents, numbered sections) and render the PDF, with both checked visually. Use this whenever the user asks to document, explain or write up how a system, codebase, pipeline, protocol or algorithm works "as a book", "as a guide", "as lecture or scribe notes", "as HTML and PDF" or "with figures and math", or asks to reformat existing notes or a Markdown write-up into that style, even if they name only one of the two formats.
+description: Write a self-contained, book-style technical guide as an HTML page with light and dark mode, inline SVG diagrams and KaTeX math, then convert it to LaTeX in the scribe-notes template (header block, Outline, contents, numbered sections) and render the PDF, with both checked visually. Optionally also write a condensed cheat sheet, a landscape three-column PDF of at most four pages. Use this whenever the user asks to document, explain or write up how a system, codebase, pipeline, protocol or algorithm works "as a book", "as a guide", "as lecture or scribe notes", "as HTML and PDF" or "with figures and math", or asks to reformat existing notes or a Markdown write-up into that style, even if they name only one of the two formats, and whenever they ask for a cheat sheet or a three-column summary of such a guide.
 ---
 
 # Book-style documentation, HTML and PDF
@@ -20,6 +20,20 @@ Bundled files, paths relative to this skill's folder:
 | `scripts/lint_prose.py` | finds colons, semicolons and dashes in prose |
 | `scripts/shoot.py` | screenshots the page in both themes, and PDF pages, as PNG slices |
 | `references/figures.md` | how to draw figures that stay aligned in both renderers. Read it before the first figure |
+| `assets/latex/cheatsheet/` | the cheat sheet template: a sample `main.tex` and its three style files |
+| `scripts/build_cheatsheet.sh` | compiles the cheat sheet and enforces its page limit |
+| `references/cheatsheet.md` | what to keep in the cheat sheet and how to write it. Read it before writing one |
+
+## 0. Ask about the cheat sheet
+
+Before any other work, ask the user one question with the AskUserQuestion tool. Do they also want
+the cheat sheet version, a landscape sheet of three columns that condenses the guide into at most
+four pages? Offer the options "Guide only" and "Guide and cheat sheet". Skip the question only
+when the request already answers it, for example when the user asked for the cheat sheet or said
+they do not want one. Ask it every time otherwise, since the answer changes from guide to guide.
+When the tool is not available, as in a non-interactive run, write the guide only and say in the
+final message that the cheat sheet can be added on request. When the user asks only for a cheat
+sheet of a guide that already exists, go straight to section 6.
 
 ## 1. Research before writing
 
@@ -106,11 +120,27 @@ The build fails on any LaTeX error or overfull box, and prints it. Common causes
 
 Read the PDF pages that hold figures and tables, and fix the HTML until they are clean too.
 
-## 6. Deliver
+## 6. Write the cheat sheet, when the user asked for it
+
+Write it after the guide is finished and checked, because it is condensed from the final text.
+Read `references/cheatsheet.md` first. In short, copy `assets/latex/cheatsheet/main.tex` to
+`<out_dir>/cheatsheet/main.tex`, rewrite the essentials of the guide as boxes, and build.
+
+```bash
+<skill>/scripts/build_cheatsheet.sh <out_dir>/cheatsheet/main.tex 4
+uv run --no-project --with pillow --with pymupdf python <skill>/scripts/shoot.py <out_dir>/cheatsheet/main.pdf <shots_dir>
+```
+
+The second argument is the page limit, four unless the user names another. The build fails when
+the sheet is longer, and the cure is to cut content, not to shrink the font. Read every page image
+and fix `main.tex` until no box leaves its column and no line leaves its box.
+
+## 7. Deliver
 
 Put the files where the user asked. When they name no place, use the session's scratchpad. The
 delivered set is the HTML page, the PDF, and the `latex/` folder with `main.tex` and `macros.sty`,
-so the user can edit and recompile. Report the absolute paths, what the document covers, and
+so the user can edit and recompile. With a cheat sheet, add its PDF and the `cheatsheet/` folder
+with `main.tex` and the three style files, and say which parts of the guide the sheet leaves out. Report the absolute paths, what the document covers, and
 anything you could not verify. If the user later asks to change the content, edit the HTML and run
 the build again, so the two formats never drift apart.
 
