@@ -1,6 +1,6 @@
 {
   "name": "book-doc",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Book-style technical guides as HTML (light/dark, SVG figures, KaTeX) and as a LaTeX scribe-notes PDF, with an optional three-column cheat sheet.",
   "author": {
     "name": "gunnxx"

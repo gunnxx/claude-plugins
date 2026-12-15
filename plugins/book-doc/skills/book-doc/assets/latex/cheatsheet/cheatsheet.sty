@@ -30,6 +30,7 @@
 \newcount\cheat@colno
 \newif\ifcheat@first
 \newif\ifcheat@last
+\newif\ifcheat@ok
 % The least height worth starting a box with at the foot of a column, and the height of a frame
 % around its contents (the two inner margins, the rule and the overhang of the title tab).
 \def\cheat@minpart{28pt}
@@ -111,20 +112,27 @@
   \ifdim\dimen@<30pt \advance\cheat@room-\dimexpr 30pt-\dimen@\relax \fi
   \vbadness\@M \splittopskip=6pt \splitmaxdepth=2pt
   \global\setbox\cheat@save\copy\cheat@content
+  % A trial split that is too tall is undone below, so it must not be reported as an overfull box.
+  \dimen@ii=\vfuzz \vfuzz=\maxdimen
   \global\setbox\cheat@part\vsplit\cheat@content to\cheat@room
+  \vfuzz=\dimen@ii
   \global\setbox\cheat@content\box\cheat@content
   \global\setbox\cheat@part\vbox{\unvbox\cheat@part}%
-  \ifdim\ht\cheat@part<20pt
+  % The split fails when almost nothing fits, or when an unbreakable item made the part too tall.
+  \cheat@oktrue
+  \ifdim\ht\cheat@part<20pt \cheat@okfalse \fi
+  \ifdim\dimexpr\ht\cheat@part+\dp\cheat@part\relax>\dimexpr\cheat@room+4pt\relax \cheat@okfalse \fi
+  \ifcheat@ok
+    \cheat@frame\cheat@part
+    \cheat@firstfalse
+    \ifvoid\cheat@content\else \cheat@nextcol \fi
+  \else
     \global\setbox\cheat@content\box\cheat@save
     \ifdim\ht\cheat@col>\z@
       \cheat@nextcol
     \else
       \cheat@frame\cheat@content
     \fi
-  \else
-    \cheat@frame\cheat@part
-    \cheat@firstfalse
-    \ifvoid\cheat@content\else \cheat@nextcol \fi
   \fi}
 
 \def\cheat@frame#1{%
