@@ -27,8 +27,8 @@ Bundled files, paths relative to this skill's folder:
 ## 0. Ask about the cheat sheet
 
 Before any other work, ask the user one question with the AskUserQuestion tool. Do they also want
-the cheat sheet version, a landscape sheet of three columns that condenses the guide into at most
-four pages? Offer the options "Guide only" and "Guide and cheat sheet". Skip the question only
+the cheat sheet version, a landscape sheet of three columns that tells the same story a little
+more compactly, with plots and coloured code blocks, in at most four pages? Offer the options "Guide only" and "Guide and cheat sheet". Skip the question only
 when the request already answers it, for example when the user asked for the cheat sheet or said
 they do not want one. Ask it every time otherwise, since the answer changes from guide to guide.
 When the tool is not available, as in a non-interactive run, write the guide only and say in the
@@ -122,9 +122,10 @@ Read the PDF pages that hold figures and tables, and fix the HTML until they are
 
 ## 6. Write the cheat sheet, when the user asked for it
 
-Write it after the guide is finished and checked, because it is condensed from the final text.
+Write it after the guide is finished and checked, because it is written from the final text. It
+keeps the storyline of the guide and is not a list of facts.
 Read `references/cheatsheet.md` first. In short, copy `assets/latex/cheatsheet/main.tex` to
-`<out_dir>/cheatsheet/main.tex`, rewrite the essentials of the guide as boxes, and build.
+`<out_dir>/cheatsheet/main.tex`, retell the guide as boxes with figures, and build.
 
 ```bash
 <skill>/scripts/build_cheatsheet.sh <out_dir>/cheatsheet/main.tex 4

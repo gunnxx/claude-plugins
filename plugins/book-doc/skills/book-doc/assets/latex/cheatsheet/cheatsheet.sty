@@ -4,46 +4,184 @@
 % \cheatbox{title}{stretch}{contents}                           one titled box
 % \cheatboxfigure{width}{file}{caption}                         a centred picture inside a box
 % These three follow the Overleaf "Cheat Sheet Template" by stanlrt (CC BY 4.0). Additions:
+% \begin{cheat}{title}{stretch} ... \end{cheat}   the same box as an environment, which may hold a
+%                            lstlisting (verbatim text cannot be the argument of \cheatbox)
+% lstlisting                 a shaded, coloured code block. Python by default, [style=cheatsh] for a shell
+% \cheatfig{file}{caption}   a picture as wide as the box, with a small caption under it
 % \cheatcode{indent}{text}   one line of monospaced code, indented by that many steps
 % \cheathead{text}           a bold run-in head inside a box
+% \cheatbreak               between two boxes, start the next one at the top of the next column
 % R{width}                  a table column of that width, set ragged right
+%
+% The columns are built here and not by multicol, so that a box which does not fit in the rest of a
+% column continues at the top of the next one, under a grey tab with its title. Columns therefore
+% fill to the bottom. A table, a picture and a displayed formula never break.
 \newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newlength{\cheat@boxsep}
 \newlength{\cheat@inner}
+\newlength{\cheat@colwidth}
+\newdimen\cheat@H
+\newdimen\cheat@room
+\newbox\cheat@content
+\newbox\cheat@part
+\newbox\cheat@save
+\newbox\cheat@col
+\newbox\cheat@page
+\newcount\cheat@colno
+\newif\ifcheat@first
+\newif\ifcheat@last
+% The least height worth starting a box with at the foot of a column, and the height of a frame
+% around its contents (the two inner margins, the rule and the overhang of the title tab).
+\def\cheat@minpart{28pt}
+\def\cheat@overhead{26pt}
 \tikzset{
   cheat box/.style={draw=black, fill=white, very thick, rectangle, rounded corners,
                     inner xsep=7pt, inner ysep=9pt},
   cheat title/.style={fill=black, text=white, font=\bfseries, inner xsep=4pt, inner ysep=2pt},
+  cheat continued/.style={cheat title, fill=black!55},
 }
 
 \newenvironment{cheatsheet}[2]{%
+  \par
   \setlength{\cheat@boxsep}{#2}%
   \cheatsheetfont
+  \setlength{\cheat@colwidth}{\dimexpr(\textwidth-2\columnsep)/3\relax}%
+  \setlength{\cheat@inner}{\dimexpr\cheat@colwidth-14pt-1.2pt\relax}%
+  \global\cheat@H=\dimexpr\textheight-2pt\relax
   \def\cheat@tmp{#1}%
   \ifx\cheat@tmp\@empty\else
-    {\centering\fontsize{12pt}{14pt}\selectfont\bfseries #1\par}\vspace{5pt}%
+    \setbox\z@\vbox{\hsize\textwidth\centering\fontsize{12pt}{14pt}\selectfont\bfseries #1\par\vskip 5pt}%
+    \global\advance\cheat@H-\dimexpr\ht\z@+\dp\z@\relax
+    \box\z@\nointerlineskip
   \fi
-  \begin{multicols*}{3}\raggedcolumns
-}{\end{multicols*}}
+  \global\cheat@colno=0
+  \global\setbox\cheat@col\vbox{}%
+  \global\setbox\cheat@page\hbox{}%
+}{%
+  \par
+  \cheat@lasttrue
+  \ifdim\ht\cheat@col>\z@ \cheat@nextcol \fi
+  \ifnum\cheat@colno>0 \cheat@shippage \fi}
 
-% A box cannot break across columns, so keep each one shorter than a column.
-\newcommand{\cheatbox}[3]{%
-  \par\noindent
-  \setlength{\cheat@inner}{\dimexpr\columnwidth-14pt-1.2pt\relax}%
-  \begin{tikzpicture}
-    \node[cheat box] (box) {%
-      \begin{minipage}{\cheat@inner}%
-        \cheatsheetfont\linespread{#2}\selectfont
-        \raggedright
-        \setlength{\abovedisplayskip}{3pt plus 1pt}\setlength{\belowdisplayskip}{3pt plus 1pt}%
-        \setlength{\abovedisplayshortskip}{1pt}\setlength{\belowdisplayshortskip}{3pt}%
-        #3%
-      \end{minipage}};
-    \def\cheat@tmp{#1}%
-    \ifx\cheat@tmp\@empty\else
-      \node[cheat title, right=8pt] at (box.north west) {#1};
+\newenvironment{cheat}[2]{%
+  \par
+  \gdef\cheat@title{#1}%
+  \global\setbox\cheat@content\vbox\bgroup
+    \hsize\cheat@inner
+    \@parboxrestore
+    \linewidth\hsize \columnwidth\hsize
+    \cheatsheetfont\linespread{#2}\selectfont
+    \raggedright \widowpenalty\@M \clubpenalty\@M
+    \setlength{\abovedisplayskip}{3pt plus 1pt}\setlength{\belowdisplayskip}{3pt plus 1pt}%
+    \setlength{\abovedisplayshortskip}{1pt}\setlength{\belowdisplayshortskip}{3pt}%
+}{%
+  \par\egroup
+  \cheat@firsttrue
+  \cheat@place}
+
+% Start the next box at the top of the next column.
+\newcommand{\cheatbreak}{\par\ifdim\ht\cheat@col>\z@ \cheat@nextcol \fi}
+\newcommand{\cheatbox}[3]{\begin{cheat}{#1}{#2}#3\end{cheat}}
+
+% Put the contents into the current column, splitting them when they do not fit.
+\def\cheat@place{%
+  \cheat@room=\dimexpr\cheat@H-\ht\cheat@col-\dp\cheat@col-\cheat@overhead-\cheat@boxsep\relax
+  \ifdim\dimexpr\ht\cheat@content+\dp\cheat@content\relax>\cheat@room
+    \ifdim\ht\cheat@col>\z@
+      \ifdim\cheat@room<\cheat@minpart\relax
+        \cheat@nextcol
+      \else
+        \cheat@split
+      \fi
+      \let\cheat@next\cheat@place
+    \else
+      \cheat@split
+      \ifvoid\cheat@content \let\cheat@next\relax \else \let\cheat@next\cheat@place \fi
     \fi
-  \end{tikzpicture}\par\vspace{\cheat@boxsep}}
+  \else
+    \cheat@frame\cheat@content
+    \let\cheat@next\relax
+  \fi
+  \cheat@next}
+
+% Split off what fits. When nothing useful fits, move on, and in an empty column place the whole box.
+\def\cheat@split{%
+  % Leave at least a few lines for the continuation.
+  \dimen@=\dimexpr\ht\cheat@content+\dp\cheat@content-\cheat@room\relax
+  \ifdim\dimen@<30pt \advance\cheat@room-\dimexpr 30pt-\dimen@\relax \fi
+  \vbadness\@M \splittopskip=6pt \splitmaxdepth=2pt
+  \global\setbox\cheat@save\copy\cheat@content
+  \global\setbox\cheat@part\vsplit\cheat@content to\cheat@room
+  \global\setbox\cheat@content\box\cheat@content
+  \global\setbox\cheat@part\vbox{\unvbox\cheat@part}%
+  \ifdim\ht\cheat@part<20pt
+    \global\setbox\cheat@content\box\cheat@save
+    \ifdim\ht\cheat@col>\z@
+      \cheat@nextcol
+    \else
+      \cheat@frame\cheat@content
+    \fi
+  \else
+    \cheat@frame\cheat@part
+    \cheat@firstfalse
+    \ifvoid\cheat@content\else \cheat@nextcol \fi
+  \fi}
+
+\def\cheat@frame#1{%
+  \global\setbox\cheat@col\vbox{%
+    \offinterlineskip
+    \ifdim\ht\cheat@col>\z@ \unvbox\cheat@col \vskip 1\cheat@boxsep plus 1fil\relax \fi
+    \hbox{\begin{tikzpicture}
+      \node[cheat box] (box) {\box#1};
+      \ifx\cheat@title\@empty\else
+        \ifcheat@first
+          \node[cheat title, right=8pt] at (box.north west) {\cheat@title};
+        \else
+          \node[cheat continued, right=8pt] at (box.north west) {\cheat@title, continued};
+        \fi
+      \fi
+    \end{tikzpicture}}}}
+
+\def\cheat@nextcol{%
+  \global\setbox\cheat@page\hbox{%
+    \unhbox\cheat@page
+    \ifnum\cheat@colno>0 \hskip\columnsep \fi
+    \vbox to\cheat@H{\hsize\cheat@colwidth \unvbox\cheat@col
+      \ifcheat@last \vskip 0pt plus 1filll minus 1fil\relax
+      \else \vskip 0pt plus 0.001fil minus 1fil\relax \fi}}%
+  \global\setbox\cheat@col\vbox{}%
+  \global\advance\cheat@colno 1
+  \ifnum\cheat@colno=3 \cheat@shippage \fi}
+
+\def\cheat@shippage{%
+  \nointerlineskip\box\cheat@page\par\vfil\penalty-\@M
+  \global\cheat@colno=0
+  \global\cheat@H=\dimexpr\textheight-2pt\relax
+  \global\setbox\cheat@page\hbox{}}
+
+% Code blocks. The colours are dark enough to print in grey.
+\definecolor{cheatcodebg}{HTML}{F3F4F6}
+\definecolor{cheatcodeframe}{HTML}{D0D4DA}
+\definecolor{cheatkeyword}{HTML}{1F5FBF}
+\definecolor{cheatstring}{HTML}{B5521B}
+\definecolor{cheatcomment}{HTML}{4F7F4F}
+\definecolor{cheatself}{HTML}{8A3FA0}
+\lstdefinestyle{cheatbase}{
+  basicstyle=\ttfamily\fontsize{6.3pt}{7.7pt}\selectfont, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, literate={-}{-}1,
+  backgroundcolor=\color{cheatcodebg}, frame=single, rulecolor=\color{cheatcodeframe}, framerule=0.3pt,
+  framesep=2.5pt, xleftmargin=3pt, xrightmargin=3pt, aboveskip=3pt, belowskip=3pt,
+  commentstyle=\color{cheatcomment}\itshape, stringstyle=\color{cheatstring},
+  keywordstyle=\color{cheatkeyword}\bfseries}
+\lstdefinestyle{cheatpy}{style=cheatbase, language=Python,
+  morekeywords={None, True, False, self, as, with}, emph={self}, emphstyle=\color{cheatself}}
+\lstdefinestyle{cheatsh}{style=cheatbase, language=bash, keywords={}, morekeywords={ros2, python3}}
+\lstset{style=cheatpy}
+
+\newcommand{\cheatfig}[2]{%
+  \par\vspace{2pt}{\centering\includegraphics[width=\linewidth]{#1}\par}%
+  \def\cheat@tmp{#2}\ifx\cheat@tmp\@empty\else
+    \nobreak\vskip 1pt{\fontsize{6pt}{7pt}\selectfont\itshape\leavevmode\color{black!70}#2\par}\fi\vspace{2pt}}
 
 \newcommand{\cheatboxfigure}[3]{%
   \begin{center}

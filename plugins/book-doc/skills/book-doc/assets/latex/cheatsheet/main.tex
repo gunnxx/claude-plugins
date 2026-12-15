@@ -2,49 +2,78 @@
 \usepackage{dependencies, formatting, cheatsheet}
 
 % The stretch of the lines inside a box. Use the first for text and the second for boxes that are
-% mostly displayed math or code.
-\newcommand{\textStrech}{1.22}
+% mostly displayed math.
+\newcommand{\textStrech}{1.2}
 \newcommand{\mathStrech}{1.1}
-% The template sets 6 pt type. Seven points reads better on paper and still holds a 62 character
-% line of code in one column.
+% The template sets 6 pt type. Seven points reads better on paper.
 \renewcommand{\cheatsheetfont}{\fontsize{7pt}{8.4pt}\selectfont}
 
 \newcommand{\cc}[1]{\texttt{#1}}       % an identifier in running text
 \newcommand{\gap}{\par\vspace{3pt}}    % a small break between two thoughts in one box
+% The closing line of a step, which says what has been reached and leads into the next step.
+\newcommand{\sofar}[1]{\gap\textit{\textbf{Where we are.} #1}}
+% A thin grey rule between the rows of a table.
+\newcommand{\rowline}{\arrayrulecolor{black!30}\hline\arrayrulecolor{black}}
+% A TikZ diagram with a caption. Draw diagrams for a width of at most 8.2 cm.
+\newcommand{\cheatdiagram}[2]{\par\nobreak\vspace{3pt}{\centering #1\par}%
+  \nobreak\vskip 1pt{\fontsize{6pt}{7pt}\selectfont\itshape\leavevmode\color{black!70}#2\par}\vspace{2pt}}
 
 \begin{document}
 % Arg 1 is the title of the sheet and may be empty. Arg 2 is the space between boxes.
 \begin{cheatsheet}{TITLE OF THE SHEET}{2pt}
 
-% Arg 1 is the box title, arg 2 the line stretch, arg 3 the contents.
-\cheatbox{A box of text}{\textStrech}{
-    One idea per box, in short complete sentences. A \textbf{term} is bold where it is defined, and an
-    identifier is written \cc{like\_this}.
+% Arg 1 is the box title and arg 2 the line stretch. A box that does not fit in the rest of a column
+% continues in the next one.
+\begin{cheat}{Step 1. A box of text}{\textStrech}
+    \cheathead{The problem.} Each step opens with what cannot be done yet, in complete sentences. A
+    \textbf{term} is bold where it is defined, and an identifier is written \cc{like\_this}.
     \gap
-    \cheathead{A run-in head.} A second thought in the same box.
-}
+    \cheathead{The repair.} A second thought in the same box.
+    \sofar{What has been reached, and the question that the next step answers.}
+\end{cheat}
 
-\cheatbox{A box with math}{\mathStrech}{
+\begin{cheat}{A box with math}{\mathStrech}
     Introduce each symbol before the display.
     \[ \dot e = -K_p\,e \quad\Longrightarrow\quad e(t) = e(0)\,e^{-K_p t} \]
-}
+\end{cheat}
 
-\cheatbox{A box with a table}{\textStrech}{
+\begin{cheat}{A box with a table}{\textStrech}
     % R{width} is a ragged-right paragraph column. Give the widths as fractions of \linewidth.
     \begin{tabular}{@{}lR{0.3\linewidth}R{0.45\linewidth}@{}}
+        \hline
         & \textbf{First} & \textbf{Second} \\ \hline
-        Row & a cell & another cell
+        Row & a cell & another cell \\ \rowline
+        Row & a cell & another cell \\ \hline
     \end{tabular}
-}
+\end{cheat}
 
-\cheatbox{A box with code}{1.12}{
-    % Arg 1 of \cheatcode is the indent in steps of four characters. Escape _ # % { } with a backslash.
-    \cheatcode{0}{def \_on\_timer(self):  \# the control loop}
-    \cheatcode{1}{if self.\_q is None:}
-    \cheatcode{2}{return}
-}
+\begin{cheat}{A box with code}{\textStrech}
+    Code is written as it is, from the left margin of the file, in chunks with a comment each.
+\begin{lstlisting}
+# 1. wait for the first measurement
+if self._q is None:
+    return
 
-% \columnbreak    % forces the next box to the top of the next column
+# 2. compute and publish
+command = np.zeros(6)
+\end{lstlisting}
+    A shell command uses the other style.
+\begin{lstlisting}[style=cheatsh]
+ros2 topic echo /joint_states --once  # one message
+\end{lstlisting}
+\end{cheat}
+
+\begin{cheat}{A box with a diagram}{\textStrech}
+    A plot is placed with \cc{\textbackslash cheatfig\{figures/name\}\{caption\}}. A diagram is drawn in TikZ.
+    \cheatdiagram{%
+      \begin{tikzpicture}[font=\fontsize{5.5pt}{6.5pt}\selectfont, >=stealth]
+        \node[draw, rounded corners=2pt, minimum width=1.4cm, minimum height=0.6cm] (a) at (0,0) {first};
+        \node[draw, rounded corners=2pt, minimum width=1.4cm, minimum height=0.6cm] (b) at (3,0) {second};
+        \draw[->] (a) -- node[above]{leads to} (b);
+      \end{tikzpicture}}{A caption is a full sentence.}
+\end{cheat}
+
+% \cheatbreak    % starts the next box at the top of the next column
 
 \end{cheatsheet}
 \end{document}
