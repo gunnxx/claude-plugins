@@ -39,9 +39,11 @@
 
 \begin{cheat}{A box with math}{\mathStrech}
     Introduce each symbol before the display. A step of a derivation is a plain display.
-    \[ \dot e = \dot q_{\text{ref}} - (\dot q_{\text{ref}} + K_p\,e) = -K_p\,e \]
-    A formula worth remembering goes in \cc{\textbackslash keyeq}, which frames it and adds a star.
-    \keyeq{e(t) = e(0)\,e^{-K_p t}}
+    \[ \dot e = \dot q_{\text{ref}} - (\dot q_{\text{ref}} + K_p\,e) \]
+    A main formula, such as a control law, goes in \cc{\textbackslash keyeq}, which frames it and adds a star.
+    \keyeq{\dot q_{\text{cmd}} = \dot q_{\text{ref}} + K_p\,e}
+    Any other important formula goes in \cc{\textbackslash boxeq}, which only frames it.
+    \boxeq{e(t) = e(0)\,e^{-K_p t}}
 \end{cheat}
 
 \cheatsection{secB}{2}{The second section}
@@ -84,10 +86,11 @@ ros2 topic echo /joint_states --once  # one message
 % \cheatbreak    % starts the next box at the top of the next column
 
 \cheatnosection
-\begin{cheat}{The starred formulas in one place}{\textStrech}
-    \begin{tabular}{@{}lR{0.35\linewidth}l@{}}
+\begin{cheat}{The main formulas in one place}{\textStrech}
+    \begin{tabular}{@{}l@{\hspace{3pt}}lll@{}}
         \hline
-        1 & Decay of the error & $e(t) = e(0)\,e^{-K_p t}$ \\ \hline
+        \keystar & 1 & Velocity law & $\dot q_{\text{cmd}} = \dot q_{\text{ref}} + K_p\,e$ \\ \rowline
+        & 1 & Decay of the error & $e(t) = e(0)\,e^{-K_p t}$ \\ \hline
     \end{tabular}
 \end{cheat}
 

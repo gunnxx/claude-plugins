@@ -126,8 +126,9 @@ Write it after the guide is finished and checked, because it is written from the
 keeps the storyline of the guide and is not a list of facts.
 Read `references/cheatsheet.md` first. In short, copy `assets/latex/cheatsheet/main.tex` to
 `<out_dir>/cheatsheet/main.tex`, retell the guide as boxes with figures, and build. Give each section
-a coloured banner and boxes in the same colour with `\cheatsection`, set the formulas worth
-remembering in `\keyeq`, which frames and stars them, and leave no empty space in the columns.
+a coloured banner and boxes in the same colour with `\cheatsection`, frame every important
+formula with `\boxeq`, frame and star the main ones with `\keyeq`, and leave no empty space in the
+columns.
 
 ```bash
 <skill>/scripts/build_cheatsheet.sh <out_dir>/cheatsheet/main.tex 4

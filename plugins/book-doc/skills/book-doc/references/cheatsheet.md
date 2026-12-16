@@ -20,7 +20,7 @@ only `main.tex`, so the three files in `assets/latex/cheatsheet/` are written to
 interface and the look of the template's preview. Keep the attribution comment at the top of
 `dependencies.sty`. Additions to the template are `\cheatsheetfont`, the `cheat` environment, the
 code block styles, `\cheatfig`, `\cheatdiagram`, `\cheatbreak`, `\cheatcode`, `\cheathead`, `\gap`,
-`\cheatsection`, `\cheatnosection`, `\keyeq` and the column type `R`.
+`\cheatsection`, `\cheatnosection`, `\boxeq`, `\keyeq`, `\keytable`, `\keystar` and the column type `R`.
 The columns are built by `cheatsheet.sty` itself and not by `multicol`, so that a box can continue
 in the next column, and so that the free room of a column can be spread over its boxes.
 
@@ -58,12 +58,20 @@ sample boxes. The build script copies the three style files beside it.
   next banner take its colour, so the reader sees at once whether the next box is still the same
   section. Give neighbouring sections different colours, `secA` to `secH` in order. The opening box
   stands before the first banner and the closing boxes follow `\cheatnosection`, and they are black.
-- **Star the key formulas.** Put each formula worth remembering in `\keyeq{...}`, which sets it in a
-  tinted frame of the section's colour with a gold star. Use it for the laws, definitions and bounds
-  that the reader must know by heart, about one per box. Steps of a derivation and side formulas
-  stay in `\[ ... \]`, since a sheet where everything is starred highlights nothing. A listing or a
-  table cannot go inside it. When there is room, close the sheet with a box that lists all starred
-  formulas with their section numbers.
+- **Frame the important formulas and star the main ones.** There are two tiers.
+  - `\boxeq{...}` sets a formula in a tinted frame of the section's colour. Use it for every formula
+    that is important, also when it is not a main one, such as an error rate, a bound, a steady error
+    or a rule of thumb with its number.
+  - `\keyeq{...}` adds a gold star to the frame. Keep it for the main, general formulas, such as the
+    equation of motion, the design equation of each controller and the central definitions.
+  - `\keytable{\begin{tabular}...\end{tabular}}` frames and stars a table that is as important as a
+    main formula, for example one that sets the control laws side by side. The frame takes 12 pt of
+    the width.
+
+  Steps of a derivation and formulas of an example stay in `\[ ... \]`. When most frames have a star,
+  demote some, because the star must tell the two tiers apart. A listing cannot go inside a frame.
+  When there is room, close the sheet with a box that lists the main formulas with their section
+  numbers, and mark the starred ones there with `\keystar`.
 - A box that does not fit in the rest of a column continues at the top of the next one under a tab in
   a lighter shade that reads `title, continued`. So boxes may be long. A table, a picture, a displayed formula
   and a paragraph of up to three lines never break. Use `\cheatbreak` between two boxes to start
@@ -102,7 +110,7 @@ larger gaps by hand, in this order.
 
 1. Raise the body font, in steps of 0.2 pt up to about 8.2 pt, and the code font to about 6.8 pt, when
    the sheet ends well before its page limit. Take the largest size that still fits.
-2. Use what is left on the last page for the list of starred formulas and a table of symbols.
+2. Use what is left on the last page for the list of main formulas and a table of symbols.
 3. Make the rows of the tables in a column that is still short a little taller, with `\arraystretch`.
 4. When one tall listing, table or figure jumps to the next column and leaves a hole, shorten the text
    before it by a line or two, so that it fits.
@@ -126,7 +134,7 @@ visible at page scale. Check these points.
 - Every curve named in a legend can be seen.
 - The last page is filled to its last column, or nearly, and no wide gap is left between two boxes.
 - Every section starts with its banner, and no banner stands alone at the foot of a column.
-- The starred formulas are the ones to remember, and the list at the end matches them.
+- Only the main formulas carry a star, and the stars in the closing list match those in the boxes.
 
 Deliver the PDF beside the guide's PDF, and keep the `cheatsheet/` folder with `main.tex`, the
 figures, the script that draws them and the three style files so the user can recompile.

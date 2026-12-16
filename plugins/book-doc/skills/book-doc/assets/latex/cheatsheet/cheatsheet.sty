@@ -13,7 +13,10 @@
 % \cheatsection{colour}{number}{title}   a banner that opens a section. The boxes after it take its
 %                            colour. The colours secA to secH are defined below.
 % \cheatnosection            back to black boxes, for an opening or a closing box
-% \keyeq{formula}            a displayed formula worth remembering, in a tinted frame with a star
+% \boxeq{formula}            an important displayed formula, in a tinted frame
+% \keyeq{formula}            a main formula, in the same frame with a star
+% \keytable{tabular}         a table as important as a main formula, in the same frame with a star
+% \keystar                   a small star for a line of text or a table cell
 % \gap                       a small break between two thoughts in one box, which can stretch
 % \cheatbreak               between two boxes, start the next one at the top of the next column
 % R{width}                  a table column of that width, set ragged right
@@ -73,12 +76,20 @@
   \cheat@addbar{#2\quad #3}%
   \global\cheat@bartrue}
 \newcommand{\cheatnosection}{\par\colorlet{seccolor}{black}\gdef\cheat@colourname{black}}
-\newcommand{\keyeq}[1]{\[ \begin{tikzpicture}[baseline=(k.base)]
+% The frame shared by \boxeq, \keyeq and \keytable. #1 is drawn after the frame, #2 is the contents.
+\newcommand{\cheat@key}[2]{\begin{tikzpicture}[baseline=(k.base)]
     \node[draw=seccolor, fill=seccolor!9, line width=0.8pt, rounded corners=2pt, inner xsep=6pt,
-      inner ysep=4pt] (k) {$\displaystyle #1$};
-    \node[star, star points=5, star point ratio=2.3, draw=white, line width=0.5pt, fill=keystar,
-      inner sep=0pt, minimum size=11pt] at (k.north west) {};
-  \end{tikzpicture} \]}
+      inner ysep=4pt] (k) {#2};
+    #1
+  \end{tikzpicture}}
+\newcommand{\cheat@star}{\node[star, star points=5, star point ratio=2.3, draw=white, line width=0.5pt,
+    fill=keystar, inner sep=0pt, minimum size=11pt] at (k.north west) {};}
+\newcommand{\boxeq}[1]{\[ \cheat@key{}{$\displaystyle #1$} \]}
+\newcommand{\keyeq}[1]{\[ \cheat@key{\cheat@star}{$\displaystyle #1$} \]}
+\newcommand{\keytable}[1]{\par\vspace{5pt plus 2pt}{\centering\cheat@key{\cheat@star}{#1}\par}%
+  \vspace{3pt plus 2pt}}
+\newcommand{\keystar}{\tikz[baseline=-2.2pt]\node[star, star points=5, star point ratio=2.3,
+    fill=keystar, inner sep=0pt, minimum size=6.5pt] {};}
 % A main.tex written for an earlier version defines \gap and \cheatdiagram itself, and then keeps its own.
 \AtBeginDocument{\providecommand{\gap}{\par\vspace{3pt plus 2pt}}}
 
