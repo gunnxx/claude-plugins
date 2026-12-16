@@ -5,26 +5,31 @@
 % mostly displayed math.
 \newcommand{\textStrech}{1.2}
 \newcommand{\mathStrech}{1.1}
-% The template sets 6 pt type. Seven points reads better on paper.
+% The template sets 6 pt type. Seven points reads better on paper. Raise it, up to about 8.2 pt, when
+% the sheet would otherwise leave part of its last page empty.
 \renewcommand{\cheatsheetfont}{\fontsize{7pt}{8.4pt}\selectfont}
 
 \newcommand{\cc}[1]{\texttt{#1}}       % an identifier in running text
-\newcommand{\gap}{\par\vspace{3pt}}    % a small break between two thoughts in one box
 % The closing line of a step, which says what has been reached and leads into the next step.
 \newcommand{\sofar}[1]{\gap\textit{\textbf{Where we are.} #1}}
 % A thin grey rule between the rows of a table.
 \newcommand{\rowline}{\arrayrulecolor{black!30}\hline\arrayrulecolor{black}}
-% A TikZ diagram with a caption. Draw diagrams for a width of at most 8.2 cm.
-\newcommand{\cheatdiagram}[2]{\par\nobreak\vspace{3pt}{\centering #1\par}%
-  \nobreak\vskip 1pt{\fontsize{6pt}{7pt}\selectfont\itshape\leavevmode\color{black!70}#2\par}\vspace{2pt}}
 
 \begin{document}
 % Arg 1 is the title of the sheet and may be empty. Arg 2 is the space between boxes.
 \begin{cheatsheet}{TITLE OF THE SHEET}{2pt}
 
+% The opening box and the closing boxes stand outside the sections and are black.
+\begin{cheat}{What this sheet covers}{\textStrech}
+    What the document is for, and the question that runs through it.
+\end{cheat}
+
+% A banner opens each section. Arg 1 is its colour, secA to secH, arg 2 the number of the section in the
+% guide and arg 3 its title. The boxes that follow take the colour.
+\cheatsection{secA}{1}{The first section}
 % Arg 1 is the box title and arg 2 the line stretch. A box that does not fit in the rest of a column
 % continues in the next one.
-\begin{cheat}{Step 1. A box of text}{\textStrech}
+\begin{cheat}{A box of text}{\textStrech}
     \cheathead{The problem.} Each step opens with what cannot be done yet, in complete sentences. A
     \textbf{term} is bold where it is defined, and an identifier is written \cc{like\_this}.
     \gap
@@ -33,10 +38,13 @@
 \end{cheat}
 
 \begin{cheat}{A box with math}{\mathStrech}
-    Introduce each symbol before the display.
-    \[ \dot e = -K_p\,e \quad\Longrightarrow\quad e(t) = e(0)\,e^{-K_p t} \]
+    Introduce each symbol before the display. A step of a derivation is a plain display.
+    \[ \dot e = \dot q_{\text{ref}} - (\dot q_{\text{ref}} + K_p\,e) = -K_p\,e \]
+    A formula worth remembering goes in \cc{\textbackslash keyeq}, which frames it and adds a star.
+    \keyeq{e(t) = e(0)\,e^{-K_p t}}
 \end{cheat}
 
+\cheatsection{secB}{2}{The second section}
 \begin{cheat}{A box with a table}{\textStrech}
     % R{width} is a ragged-right paragraph column. Give the widths as fractions of \linewidth.
     \begin{tabular}{@{}lR{0.3\linewidth}R{0.45\linewidth}@{}}
@@ -74,6 +82,14 @@ ros2 topic echo /joint_states --once  # one message
 \end{cheat}
 
 % \cheatbreak    % starts the next box at the top of the next column
+
+\cheatnosection
+\begin{cheat}{The starred formulas in one place}{\textStrech}
+    \begin{tabular}{@{}lR{0.35\linewidth}l@{}}
+        \hline
+        1 & Decay of the error & $e(t) = e(0)\,e^{-K_p t}$ \\ \hline
+    \end{tabular}
+\end{cheat}
 
 \end{cheatsheet}
 \end{document}

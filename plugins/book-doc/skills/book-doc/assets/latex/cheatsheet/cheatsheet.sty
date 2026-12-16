@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cheatsheet}[2026/12/15 Boxes of the three-column cheat sheet]
+\ProvidesPackage{cheatsheet}[2026/12/16 Boxes of the three-column cheat sheet]
 % \begin{cheatsheet}{title}{box spacing} ... \end{cheatsheet}   three columns of boxes
 % \cheatbox{title}{stretch}{contents}                           one titled box
 % \cheatboxfigure{width}{file}{caption}                         a centred picture inside a box
@@ -10,12 +10,20 @@
 % \cheatfig{file}{caption}   a picture as wide as the box, with a small caption under it
 % \cheatcode{indent}{text}   one line of monospaced code, indented by that many steps
 % \cheathead{text}           a bold run-in head inside a box
+% \cheatsection{colour}{number}{title}   a banner that opens a section. The boxes after it take its
+%                            colour. The colours secA to secH are defined below.
+% \cheatnosection            back to black boxes, for an opening or a closing box
+% \keyeq{formula}            a displayed formula worth remembering, in a tinted frame with a star
+% \gap                       a small break between two thoughts in one box, which can stretch
 % \cheatbreak               between two boxes, start the next one at the top of the next column
 % R{width}                  a table column of that width, set ragged right
 %
 % The columns are built here and not by multicol, so that a box which does not fit in the rest of a
 % column continues at the top of the next one, under a grey tab with its title. Columns therefore
 % fill to the bottom. A table, a picture and a displayed formula never break.
+% The room that is still left at the foot of a full column is spread over the lines and gaps inside
+% its boxes. For this the contents of every box are kept, and the column is built a second time when
+% its final height is known. What the boxes cannot take up goes between them.
 \newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newlength{\cheat@boxsep}
 \newlength{\cheat@inner}
@@ -39,8 +47,40 @@
   cheat box/.style={draw=black, fill=white, very thick, rectangle, rounded corners,
                     inner xsep=7pt, inner ysep=9pt},
   cheat title/.style={fill=black, text=white, font=\bfseries, inner xsep=4pt, inner ysep=2pt},
-  cheat continued/.style={cheat title, fill=black!55},
 }
+\usetikzlibrary{shapes.geometric}
+
+% Section colours, dark enough for white text. seccolor is the colour of the present section.
+\definecolor{secA}{HTML}{1F5FBF}
+\definecolor{secB}{HTML}{A8431A}
+\definecolor{secC}{HTML}{1B7A5A}
+\definecolor{secD}{HTML}{7A3E9D}
+\definecolor{secE}{HTML}{A3264E}
+\definecolor{secF}{HTML}{0F6E84}
+\definecolor{secG}{HTML}{6E6412}
+\definecolor{secH}{HTML}{46527A}
+\definecolor{keystar}{HTML}{F2A900}
+\colorlet{seccolor}{black}
+\gdef\cheat@colourname{black}
+\newif\ifcheat@bar
+% The column without a banner that still waits for its first box, in case that box does not fit.
+\newbox\cheat@nobar
+\newcommand{\cheatsection}[3]{\par
+  % A banner needs room for itself and for the first lines of its first box
+  \ifdim\dimexpr\cheat@H-\ht\cheat@col-\dp\cheat@col\relax<110pt \cheatbreak \fi
+  \colorlet{seccolor}{#1}\gdef\cheat@colourname{#1}\gdef\cheat@barname{#2\quad #3}%
+  \global\setbox\cheat@nobar\copy\cheat@col
+  \cheat@addbar{#2\quad #3}%
+  \global\cheat@bartrue}
+\newcommand{\cheatnosection}{\par\colorlet{seccolor}{black}\gdef\cheat@colourname{black}}
+\newcommand{\keyeq}[1]{\[ \begin{tikzpicture}[baseline=(k.base)]
+    \node[draw=seccolor, fill=seccolor!9, line width=0.8pt, rounded corners=2pt, inner xsep=6pt,
+      inner ysep=4pt] (k) {$\displaystyle #1$};
+    \node[star, star points=5, star point ratio=2.3, draw=white, line width=0.5pt, fill=keystar,
+      inner sep=0pt, minimum size=11pt] at (k.north west) {};
+  \end{tikzpicture} \]}
+% A main.tex written for an earlier version defines \gap and \cheatdiagram itself, and then keeps its own.
+\AtBeginDocument{\providecommand{\gap}{\par\vspace{3pt plus 2pt}}}
 
 \newenvironment{cheatsheet}[2]{%
   \par
@@ -56,6 +96,7 @@
     \box\z@\nointerlineskip
   \fi
   \global\cheat@colno=0
+  \global\cheat@n=0
   \global\setbox\cheat@col\vbox{}%
   \global\setbox\cheat@page\hbox{}%
 }{%
@@ -73,8 +114,9 @@
     \linewidth\hsize \columnwidth\hsize
     \cheatsheetfont\linespread{#2}\selectfont
     \raggedright \widowpenalty\@M \clubpenalty\@M
-    \setlength{\abovedisplayskip}{3pt plus 1pt}\setlength{\belowdisplayskip}{3pt plus 1pt}%
-    \setlength{\abovedisplayshortskip}{1pt}\setlength{\belowdisplayshortskip}{3pt}%
+    \setlength{\abovedisplayskip}{3pt plus 2pt}\setlength{\belowdisplayskip}{3pt plus 2pt}%
+    \setlength{\abovedisplayshortskip}{1pt}\setlength{\belowdisplayshortskip}{3pt plus 2pt}%
+    \advance\baselineskip 0pt plus 1pt\relax
 }{%
   \par\egroup
   \cheat@firsttrue
@@ -128,29 +170,128 @@
     \ifvoid\cheat@content\else \cheat@nextcol \fi
   \else
     \global\setbox\cheat@content\box\cheat@save
-    \ifdim\ht\cheat@col>\z@
+    \ifnum\cheat@n>0
       \cheat@nextcol
     \else
       \cheat@frame\cheat@content
     \fi
   \fi}
 
-\def\cheat@frame#1{%
+% ---- Building a column. \cheat@addbar and \cheat@addbox put one item into it.
+\def\cheat@addbar#1{%
+  \global\setbox\cheat@col\vbox{\offinterlineskip
+    \ifdim\ht\cheat@col>\z@ \unvbox\cheat@col \vskip 8pt plus 1fil\relax \fi
+    \hbox{\begin{tikzpicture}
+      \node[fill=seccolor, text=white, rounded corners=2pt, inner xsep=7pt, inner ysep=4.5pt,
+            text width=\dimexpr\cheat@colwidth-14pt\relax, align=left,
+            font=\fontsize{9pt}{10.5pt}\selectfont\bfseries] {#1};
+    \end{tikzpicture}}}}
+% #1 the contents, #2 the fill of the tab, #3 its text
+\def\cheat@addbox#1#2#3{%
   \global\setbox\cheat@col\vbox{%
     \offinterlineskip
-    \ifdim\ht\cheat@col>\z@ \unvbox\cheat@col \vskip 1\cheat@boxsep plus 1fil\relax \fi
+    \ifdim\ht\cheat@col>\z@ \unvbox\cheat@col
+      \ifcheat@bar \vskip 4pt\relax \else \vskip 1\cheat@boxsep plus 1fil\relax \fi \fi
     \hbox{\begin{tikzpicture}
-      \node[cheat box] (box) {\box#1};
-      \ifx\cheat@title\@empty\else
-        \ifcheat@first
-          \node[cheat title, right=8pt] at (box.north west) {\cheat@title};
-        \else
-          \node[cheat continued, right=8pt] at (box.north west) {\cheat@title, continued};
-        \fi
+      \node[cheat box, draw=seccolor] (box) {\hbox to\cheat@inner{\box#1\hss}};
+      \def\cheat@tmp{#3}\ifx\cheat@tmp\@empty\else
+        \node[cheat title, fill=#2, right=8pt] at (box.north west) {#3};
       \fi
     \end{tikzpicture}}}}
 
+% The contents of the boxes in the present column, numbered from 1 to \cheat@n. The registers are
+% allocated when they are first needed.
+\newcount\cheat@n
+\newcount\cheat@i
+\newdimen\cheat@slack
+\newdimen\cheat@sum
+\newbox\cheat@tmpbox
+\def\cheat@keep{\csname cheat@keep\the\cheat@i\endcsname}
+\def\cheat@newkeep{\expandafter\newbox\csname cheat@keep\the\cheat@i\endcsname}
+
+% Put a box into the column and remember its contents, colour, title and banner.
+\def\cheat@frame#1{%
+  \global\advance\cheat@n 1
+  \cheat@i=\cheat@n
+  \ifcsname cheat@keep\the\cheat@i\endcsname\else \cheat@newkeep \fi
+  \global\setbox\cheat@keep\copy#1%
+  \ifcheat@first
+    \def\cheat@fill{seccolor}\let\cheat@tab\cheat@title
+  \else
+    \def\cheat@fill{seccolor!60}%
+    \ifx\cheat@title\@empty \let\cheat@tab\@empty
+    \else \expandafter\def\expandafter\cheat@tab\expandafter{\cheat@title, continued}\fi
+  \fi
+  \expandafter\xdef\csname cheat@info\the\cheat@n\endcsname{%
+    {\cheat@colourname}{\cheat@fill}{\unexpanded\expandafter{\cheat@tab}}%
+    {\ifcheat@bar\unexpanded\expandafter{\cheat@barname}\fi}}%
+  \expandafter\cheat@addbox\expandafter#1\expandafter{\cheat@fill}{\cheat@tab}%
+  \global\cheat@barfalse}
+
+% How far a box can stretch, found by pulling it until TeX reports a badness of 100, which means that
+% the glue is used up. The result is in \dimen@.
+\newif\ifcheat@more
+\def\cheat@measure{%
+  \begingroup
+  \dimen@=\z@ \cheat@moretrue
+  \loop
+    \advance\dimen@ 2pt
+    \setbox\z@\vbox to\dimexpr\ht\cheat@keep+\dp\cheat@keep+\dimen@\relax{\unvcopy\cheat@keep\kern\z@}%
+    \ifnum\badness<100 \else \cheat@morefalse \fi
+    \ifdim\dimen@>200pt \cheat@morefalse \fi
+  \ifcheat@more\repeat
+  \advance\dimen@ -2pt
+  \xdef\cheat@result{\the\dimen@}%
+  \endgroup
+  \dimen@=\cheat@result\relax}
+
+% Set one remembered box again, with its share of the free room.
+\def\cheat@again#1#2#3#4{%
+  \colorlet{seccolor}{#1}%
+  \def\cheat@tmp{#4}%
+  \ifx\cheat@tmp\@empty \cheat@barfalse \else \cheat@addbar{#4}\cheat@bartrue \fi
+  \dimen@=\csname cheat@stretch\the\cheat@i\endcsname\relax
+  \ifdim\dimen@>\z@
+    \dimen@ii=\dimexpr\dimen@*\cheat@slack/\cheat@sum\relax
+    \setbox\cheat@tmpbox\vbox to\dimexpr\ht\cheat@keep+\dp\cheat@keep+\dimen@ii\relax{%
+      \unvbox\cheat@keep\kern\z@}%
+  \else
+    \setbox\cheat@tmpbox\box\cheat@keep
+  \fi
+  \cheat@addbox{\cheat@tmpbox}{#2}{#3}}
+
+% Build the column a second time, stretched. No glue is stretched to more than four times its nominal
+% amount, since the lines would drift too far apart.
+\def\cheat@spread{%
+  \cheat@slack=\dimexpr\cheat@H-\ht\cheat@col-\dp\cheat@col-1pt\relax
+  \typeout{Cheat sheet column, free room \the\cheat@slack}%
+  \ifdim\cheat@slack>\z@
+    \begingroup
+    \vbadness\@M
+    \cheat@sum=\z@ \cheat@i=0
+    \loop\ifnum\cheat@i<\cheat@n
+      \advance\cheat@i 1
+      \cheat@measure
+      \expandafter\edef\csname cheat@stretch\the\cheat@i\endcsname{\the\dimen@}%
+      \advance\cheat@sum\dimen@
+    \repeat
+    \ifdim\cheat@slack>4\cheat@sum \cheat@slack=4\cheat@sum \fi
+    \ifdim\cheat@sum>\z@
+      \global\setbox\cheat@col\vbox{}%
+      \cheat@i=0
+      \loop\ifnum\cheat@i<\cheat@n
+        \advance\cheat@i 1
+        \expandafter\expandafter\expandafter\cheat@again\csname cheat@info\the\cheat@i\endcsname
+      \repeat
+    \fi
+    \endgroup
+  \fi
+  \global\cheat@n=0 }
+
+% Finish the column. A banner that has no box yet moves to the next column with its box.
 \def\cheat@nextcol{%
+  \ifcheat@bar \global\setbox\cheat@col\box\cheat@nobar \fi
+  \cheat@spread
   \global\setbox\cheat@page\hbox{%
     \unhbox\cheat@page
     \ifnum\cheat@colno>0 \hskip\columnsep \fi
@@ -159,7 +300,8 @@
       \else \vskip 0pt plus 0.001fil minus 1fil\relax \fi}}%
   \global\setbox\cheat@col\vbox{}%
   \global\advance\cheat@colno 1
-  \ifnum\cheat@colno=3 \cheat@shippage \fi}
+  \ifnum\cheat@colno=3 \cheat@shippage \fi
+  \ifcheat@bar \global\setbox\cheat@nobar\vbox{}\expandafter\cheat@addbar\expandafter{\cheat@barname}\fi}
 
 \def\cheat@shippage{%
   \nointerlineskip\box\cheat@page\par\vfil\penalty-\@M
@@ -188,8 +330,14 @@
 
 \newcommand{\cheatfig}[2]{%
   \par\vspace{2pt}{\centering\includegraphics[width=\linewidth]{#1}\par}%
-  \def\cheat@tmp{#2}\ifx\cheat@tmp\@empty\else
-    \nobreak\vskip 1pt{\fontsize{6pt}{7pt}\selectfont\itshape\leavevmode\color{black!70}#2\par}\fi\vspace{2pt}}
+  \cheat@caption{#2}}
+% A TikZ diagram with a caption. Draw diagrams for a width of at most 8.2 cm.
+\newcommand{\cheat@diagram}[2]{\par\nobreak\vspace{3pt plus 2pt}{\centering #1\par}\cheat@caption{#2}}
+\AtBeginDocument{\providecommand{\cheatdiagram}{\cheat@diagram}}
+\def\cheat@caption#1{%
+  \def\cheat@tmp{#1}\ifx\cheat@tmp\@empty\else
+    \nobreak\vskip 1pt{\fontsize{6pt}{7pt}\selectfont\itshape\leavevmode\color{black!70}#1\par}\fi
+  \vspace{2pt plus 2pt}}
 
 \newcommand{\cheatboxfigure}[3]{%
   \begin{center}
