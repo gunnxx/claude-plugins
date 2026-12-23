@@ -8,6 +8,7 @@ Personal Claude Code plugin marketplace.
 | `python-style` | `python-style` | Python code style conventions |
 | `isaaclab-style` | `isaaclab-config` | Isaac Lab configclass conventions |
 | `harness-report-and-viz` | `harness-report-and-viz` | Evaluation reports and episode replays of an AI agent's harness, as standalone HTML |
+| `model-diagram` | `model-diagram` | Complete architecture figures of ML models as SVG, with real shapes and token counts, and print-ready A4 PDFs |
 
 ## Install
 
@@ -18,6 +19,7 @@ claude plugin marketplace add gunnxx/claude-plugins
 claude plugin install book-doc@gunnxx-plugins
 claude plugin install python-style@gunnxx-plugins
 claude plugin install harness-report-and-viz@gunnxx-plugins
+claude plugin install model-diagram@gunnxx-plugins
 
 # per project, from inside an Isaac Lab repo
 claude plugin install isaaclab-style@gunnxx-plugins --scope project

@@ -1,0 +1,8 @@
+{
+  "name": "model-diagram",
+  "version": "1.0.0",
+  "description": "Complete architecture figures of machine-learning models as SVG, drawn from the source code with real shapes and token counts, and print-ready A4 PDFs.",
+  "author": {
+    "name": "gunnxx"
+  }
+}

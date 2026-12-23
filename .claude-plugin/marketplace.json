@@ -1,6 +1,6 @@
 {
   "name": "gunnxx-plugins",
-  "description": "Personal Claude Code plugins: book-style docs, agent evaluation reports and Python / Isaac Lab code style.",
+  "description": "Personal Claude Code plugins: book-style docs, model diagrams, agent evaluation reports and Python / Isaac Lab code style.",
   "owner": {
     "name": "gunnxx"
   },
@@ -24,6 +24,11 @@
       "name": "harness-report-and-viz",
       "source": "./plugins/harness-report-and-viz",
       "description": "Evaluation reports and episode replays of an AI agent's harness as standalone HTML pages."
+    },
+    {
+      "name": "model-diagram",
+      "source": "./plugins/model-diagram",
+      "description": "Complete architecture figures of machine-learning models as SVG, with real shapes and token counts, and print-ready A4 PDFs."
     }
   ]
 }
