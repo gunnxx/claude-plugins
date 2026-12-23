@@ -1,0 +1,8 @@
+{
+  "name": "harness-report-and-viz",
+  "version": "1.0.0",
+  "description": "Evaluation reports and episode replays of an AI agent's harness as standalone HTML: outcome bars with a breakdown by task, and a player with camera views, timeline, reason and action.",
+  "author": {
+    "name": "gunnxx"
+  }
+}

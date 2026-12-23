@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>/*TITLE*/</title>
+<meta name="claude:search" content="Replay of one episode an AI agent played: framed camera or screen views above a timeline, with the model’s reason and its action in two speech bubbles below.">
+<style>
+/* Light only: warm paper, ink, one red accent for what is happening now */
+:root{--bg:#faf8f3;--band:#f5f1e8;--card:#fff;--ink:#1c1917;--dim:#57534e;--faint:#a8a29e;--line:#e7e5e4;--red:#f9423a;--red-ink:#c92a23;color-scheme:light;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"DM Sans",system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+main{max-width:1120px;margin:0 auto;padding:30px 20px 40px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--red-ink);margin:0 0 8px}
+h1{font:700 30px/1.2 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.done{margin:6px 0 0;color:var(--dim)}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+[hidden]{display:none!important}
+.cams{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:18px;margin-top:20px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 0}
+.cams.one{max-width:820px;margin-left:auto;margin-right:auto}
+canvas{display:block;width:100%;aspect-ratio:var(--shape,1);border-radius:6px;background:var(--ink)}
+figcaption{text-align:center;font-size:14px;color:var(--dim);padding:6px 0 7px}
+#v{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.time{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 14px;align-items:end;margin:18px 0 28px}
+#play{font:600 16px var(--body);min-width:88px;height:40px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);cursor:pointer}
+.track{position:relative;height:62px;cursor:pointer;touch-action:none}
+.seg{position:absolute;bottom:0;height:40px;border-radius:4px;font-size:13px;font-weight:600;line-height:40px;text-align:center;overflow:hidden;opacity:.4}
+.seg.past{opacity:1}.seg.think{background:#d9d3c7;color:var(--ink)}.seg.act{background:var(--dim)}
+.head{position:absolute;bottom:-6px;height:52px;width:4px;margin-left:-2px;background:var(--red);border-radius:2px;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
+.pin{position:absolute;bottom:40px;height:22px;font-size:13px;line-height:17px;color:var(--dim);white-space:nowrap;border-left:2px solid var(--faint);padding-left:6px;pointer-events:none}
+.pin.flip{transform:translateX(-100%);border-left:0;border-right:2px solid var(--faint);padding:0 6px 0 0}
+.badge{height:40px;line-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--faint);color:var(--dim);font-weight:600;white-space:nowrap;background:var(--bg)}
+.badge.hit{background:var(--ink);border-color:var(--ink);color:#fff}.badge.hit.bad{background:var(--red-ink);border-color:var(--red-ink)}
+.fact{grid-column:2/-1;font-size:14px;color:var(--dim);margin:10px 0 0}
+.talk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:start}
+.bubble{position:relative;background:var(--band);border:1.5px solid var(--line);border-radius:16px;padding:15px 19px 17px;color:var(--faint);transform:scale(.97);transition:transform .16s ease-out,color .16s,background-color .16s,border-color .16s,box-shadow .16s}
+.bubble::after{content:"";position:absolute;bottom:-10px;width:17px;height:17px;background:inherit;border:solid;border-color:inherit;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.reason{transform-origin:left}.reason::after{left:34px}.action{transform-origin:right}.action::after{right:34px}
+.bubble.on{--in:var(--ink);--soft:var(--dim);color:var(--ink);transform:none;background:var(--card);border-color:var(--red);box-shadow:0 12px 26px -14px rgba(28,25,23,.45)}
+.bubble{--in:#8a847d;--soft:#8a847d}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+h2{margin:0;font:700 18px var(--display);color:var(--in)}.on h2{color:var(--red-ink)}
+.top span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;text-align:right}
+.say{font-size:20px;line-height:1.4;margin:0;color:var(--in);text-wrap:pretty}
+.none,.small{color:var(--soft);margin:0}.small{margin-top:8px;font-size:15px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:9px;font:14.5px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+li{display:grid;grid-template-columns:min(var(--w),45%) minmax(0,1fr) auto;gap:0 14px;color:var(--soft)}
+li b{color:inherit;font-weight:700}li .t{text-align:right}li .s{grid-column:2/-1}
+li.now,ol.all li{color:var(--in)}
+/* a value stays in one piece, and one longer than its column wraps inside it */
+.f{display:inline-block;max-width:100%;padding-right:1.4ch;overflow-wrap:anywhere}
+#measure{position:absolute;visibility:hidden;left:0;top:0;pointer-events:none;transition:none}
+@media (max-width:760px){main{padding:18px 12px 30px}h1{font-size:22px}.cams{gap:8px;margin-top:14px}figure{padding:4px 4px 0;border-radius:8px}figcaption{font-size:12px}.time{grid-template-columns:minmax(0,1fr) auto;gap:12px 10px}#play{grid-column:1/-1;grid-row:2}.fact{grid-column:1/-1}.seg{font-size:11px}.badge{padding:0 9px;font-size:14px}
+.talk{grid-template-columns:minmax(0,1fr);gap:20px}.reason{margin-right:26px}.action{margin-left:26px}.say{font-size:18px}ol{font-size:13px}li{gap:0 9px}}
+@media (prefers-reduced-motion:reduce){.bubble{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow" id="kind"></p>
+<h1 id="goal"></h1><p class="done" id="done"></p>
+<div class="cams" id="cams"></div>
+<video id="v" muted playsinline preload="auto"></video>
+<div class="time">
+  <button id="play">Play</button>
+  <div class="track" id="track" role="slider" tabindex="0" aria-label="Position in the episode" aria-valuemin="0"></div>
+  <span class="badge" id="badge"></span>
+  <p class="fact" id="fact"></p>
+</div>
+<div class="talk"><section class="bubble reason" id="reason"></section><section class="bubble action" id="action"></section></div>
+</main>
+<style>/* embedded fonts */
+/*FONTS*/
+</style>
+<script>const D=/*DATA*/;</script>
+<script>
+/*VIEWER*/function viewer(root,D){
+const $=id=>root.getElementById(id),FPS=D.fps,UNIT=D.unit||"ticks",v=$("v"),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+// thinking runs three times faster than it did, but stays long enough to read; the robot moves at its real speed
+const think=u=>Math.max(2.4,u.think_s/3),REFUSED=1.4;
+const ph=[];let total=0,t=0,playing=false,prev=0,cur=null,blocked=false,lead=.05,asked=0;
+const add=(p,i,d)=>{ph.push({p,i,a:total,b:total+=d})};
+const end=D.turns[D.turns.length-1].to;
+D.turns.forEach((u,i)=>{add("think",i,think(u));if(u.to>u.from)add("act",i,(u.to-u.from)/FPS);else add("still",i,REFUSED)});
+const at=x=>ph.find(f=>x<f.b)||ph[ph.length-1],next=f=>ph[ph.indexOf(f)+1];
+const tickAt=f=>{const u=D.turns[f.i];return f.p==="act"?Math.min(u.to,Math.round(u.from+(t-f.a)*FPS)):f.p==="think"?u.from:u.to};
+
+
+// ---- the views: the video holds the pictures side by side
+const n=D.views.length;$("cams").style.setProperty("--n",n);$("cams").classList.toggle("one",n===1);
+const views=D.views.map(name=>{const f=el("figure"),c=el("canvas");f.append(c);if(name)f.append(el("figcaption",null,name));else f.style.paddingBottom="8px";$("cams").append(f);return c.getContext("2d")});
+v.addEventListener("loadedmetadata",()=>{const w=Math.round(v.videoWidth/n),h=v.videoHeight;views.forEach(g=>{g.canvas.width=w;g.canvas.height=h});$("cams").style.setProperty("--shape",w/h)});
+function paint(){if(v.readyState<2)return;const w=v.videoWidth/n,h=v.videoHeight;views.forEach((g,i)=>g.drawImage(v,i*w,0,w,h,0,0,g.canvas.width,g.canvas.height))}
+
+// ---- a step as text: its name, its values, its length and, below, what else it sets
+const row=(x,c)=>{const s=el("span",c);x.forEach(a=>s.append(el("span","f",a)));return s};
+function head(name,meta){const d=el("div","top");d.append(el("h2",null,name),el("span",null,meta));return d}
+function reason(i){
+  const u=D.turns[i],box=document.createDocumentFragment();
+  box.append(head("Reason",`Turn ${i+1} of ${D.turns.length} · thought ${u.think_s.toFixed(1)} s`));const h=u.headlines.join(". ");
+  if(u.reason){box.append(el("p","say",u.reason));if(h)box.append(el("p","small",h))}else box.append(h?el("p","say",h):el("p","none","The model gave no reason this turn."));
+  return box;
+}
+function action(i,wait){
+  const u=D.turns[i],n=u.to-u.from,box=document.createDocumentFragment();
+  if(wait){box.append(head("Action",""),el("p","none","The robot is paused while the model thinks."));return box}
+  box.append(head("Action",n?`${n} ${UNIT} · ${(n/FPS).toFixed(1)} s`:""));
+  if(u.note){box.append(el("p","none",u.note));return box}
+  const ol=el("ol"),T=u.steps.map(c=>[c.name,c.fields||[],[...(c.more||[])]]);ol.style.setProperty("--w",Math.min(22,Math.max(4,...T.map(x=>x[0].length)))+"ch");
+  u.steps.forEach((c,k)=>{const li=el("li"),[a,b,s]=T[k],d=c.to-c.from;li.append(el("b",null,a),row(b),el("span","t",c.asked?`${d} ${UNIT}`:""));
+    if(c.asked>d)s.push(`${c.cut||"stopped"} after ${d} of ${c.asked} ${UNIT}`);if(s.length)li.append(row(s,"s"));ol.append(li)});
+  box.append(ol);return box;
+}
+function size(){ // the fullest turn sets a bubble's height, so nothing jumps
+  for(const[id,f]of[["reason",i=>reason(i)],["action",i=>action(i)]]){const B=$(id),m=el("section","bubble "+id);m.id="measure";m.style.width=B.offsetWidth+"px";(root.body||root).append(m);let h=0;
+    D.turns.forEach((_,i)=>{m.replaceChildren(f(i));h=Math.max(h,m.offsetHeight)});m.remove();B.style.minHeight=h+"px"}
+  if(innerWidth>760){const h=Math.max(parseFloat($("reason").style.minHeight),parseFloat($("action").style.minHeight));$("reason").style.minHeight=$("action").style.minHeight=h+"px"}
+}
+function rows(){ // a label that would run into another one goes a row higher
+  const done=[[]],x=p=>parseFloat(p.style.left),f=p=>p.classList.contains("flip");
+  // in this order no label's line runs through a lower label
+  [...root.querySelectorAll(".pin")].sort((a,b)=>f(a)-f(b)||(f(a)?x(a)-x(b):x(b)-x(a))).forEach(p=>{p.style.height="22px";const b=p.getBoundingClientRect();let r=0;while((done[r]||=[]).some(o=>b.left<o.right+8&&b.right>o.left-8))r++;done[r].push(b);p.style.height=22*(r+1)+"px"});
+  root.querySelectorAll(".seg.think").forEach(s=>s.style.color=s.offsetWidth<8*s.textContent.length+3?"transparent":"");
+  $("track").style.height=40+22*Math.max(1,done.length)+"px";
+}
+function track(){
+  const T=$("track"),pc=x=>100*x/total+"%";
+  ph.forEach(f=>{const s=el("div","seg "+(f.p==="think"?"think":"act"),f.p==="think"?f.i+1:"");s.style.left=pc(f.a);s.style.width=`calc(${pc(f.b-f.a)} - 1px)`;s.title=`Turn ${f.i+1}: ${f.p==="think"?"reason":"action"}`;s._a=f.a;T.append(s)});
+  // what became true on the last tick is told by the result's own mark
+  D.milestones.forEach(m=>{if(m.tick>=end)return;
+    const f=ph.find(f=>f.p==="act"&&m.tick<=D.turns[f.i].to),x=f.a+Math.max(0,m.tick-D.turns[f.i].from)/FPS,p=el("div","pin"+(x/total>.5?" flip":""),m.label);p.style.left=pc(x);T.append(p)});
+  const h=el("div","head");h.id="head";T.append(h);T.setAttribute("aria-valuemax",Math.round(total));
+}
+const start=()=>{if(v.paused&&!v.ended){asked=performance.now();v.play().catch(e=>{if(e.name!=="AbortError")blocked=true})}};
+function draw(seek){
+  const f=at(t),k=tickAt(f),u=D.turns[f.i],moving=f.p==="act",want=(k+.5)/FPS;
+  // the video runs by itself while the robot moves and sets the time. It is asked to start a moment early, since browsers take a moment to start one
+  const soon=playing&&!seek&&!blocked&&f.p==="think"&&next(f).p==="act"&&f.b-t<=lead;
+  if((moving&&playing&&!seek&&!blocked)||soon)start();
+  else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-want)>.02)v.currentTime=want}
+  paint();
+  const key=f.i+f.p;
+  if(cur!==key){cur=key;$("reason").replaceChildren(reason(f.i));$("action").replaceChildren(action(f.i,f.p==="think"));
+    $("reason").classList.toggle("on",f.p==="think");$("action").classList.toggle("on",moving||f.p==="still");const ol=$("action").querySelector("ol");if(ol&&!moving)ol.classList.add("all")}
+  if(moving)$("action").querySelectorAll("li").forEach((li,i)=>{const c=u.steps[i];li.classList.toggle("now",c.to>c.from&&k>=c.from&&(k<c.to||i===u.steps.length-1))});
+  $("head").style.left=100*t/total+"%";root.querySelectorAll(".seg").forEach(s=>s.classList.toggle("past",s._a<=t));
+  $("track").setAttribute("aria-valuenow",Math.round(t));$("track").setAttribute("aria-valuetext",`Turn ${f.i+1}, ${f.p==="think"?"reason":"action"}, ${k} ${UNIT}`);
+  $("badge").classList.toggle("hit",over());if(!playing)$("play").textContent=over()?"Replay":"Play";
+}
+const over=()=>t>=total-.03;
+const go=x=>{t=Math.max(0,Math.min(total-.001,x));draw(true)};
+function set(on){playing=on;if(on){if(over())go(0);$("play").textContent="Pause";prev=performance.now();requestAnimationFrame(step)}else draw(true)}
+function step(now){
+  if(!playing)return;const f=at(t),u=D.turns[f.i],d=Math.min(.1,(now-prev)/1000);prev=now;
+  const x=v.currentTime-(u.from+.5)/FPS;
+  if(asked&&x>.005&&!v.paused){lead=Math.min(.3,(performance.now()-asked)/1000);asked=0}
+  if(f.p==="act"&&!blocked)t=v.ended||x>=f.b-f.a?f.b:Math.max(t,f.a+x);
+  else if(f.p==="think"&&!v.paused&&x>.005)t=f.b;
+  else t=Math.min(f.b,t+d);
+  if(t>=total-.002){t=total-.001;set(false);return}draw(false);requestAnimationFrame(step)}
+const turn=i=>ph.find(f=>f.i===Math.max(0,Math.min(D.turns.length-1,i))).a;
+$("play").onclick=()=>set(!playing);
+const drag=e=>{const b=$("track").getBoundingClientRect();go(total*(e.clientX-b.left)/b.width)};
+$("track").onpointerdown=e=>{$("track").setPointerCapture(e.pointerId);drag(e)};$("track").onpointermove=e=>{if(e.buttons)drag(e)};
+root.addEventListener("keydown",e=>{if(e.key===" "&&e.target.tagName!=="BUTTON"){e.preventDefault();set(!playing)}else if(e.key==="ArrowRight"){e.preventDefault();const i=at(t).i;go(i+1<D.turns.length?turn(i+1):total)}else if(e.key==="ArrowLeft"){e.preventDefault();const i=at(t).i;go(turn(t-turn(i)>1.5?i:i-1))}});
+$("goal").textContent=D.goal;$("done").textContent=D.note||"";$("done").hidden=!D.note;
+$("kind").textContent=D.method||"";$("kind").hidden=!D.method;
+const win=D.result.success;
+$("badge").textContent=(win?"✓ ":"")+D.result.label;$("badge").classList.toggle("bad",!win);
+$("fact").hidden=win||!D.unmet.length;$("fact").textContent=`Not met: ${D.unmet.join("; ")}.`;
+track();size();rows();let wide=innerWidth;addEventListener("resize",()=>{if(innerWidth!==wide){wide=innerWidth;size();rows()}});
+v.addEventListener("seeked",paint);v.addEventListener("loadeddata",()=>{draw(true);paint()},{once:true});
+const raw=atob(D.video.split(",")[1]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+v.src=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));go(0);
+return{pause:()=>playing&&set(false)};
+}/*END*/
+viewer(document,D);
+</script>
+</body>
+</html>

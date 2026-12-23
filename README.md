@@ -7,6 +7,7 @@ Personal Claude Code plugin marketplace.
 | `book-doc` | `book-doc` | Book-style technical guides as HTML and LaTeX/PDF, with an optional three-column cheat sheet |
 | `python-style` | `python-style` | Python code style conventions |
 | `isaaclab-style` | `isaaclab-config` | Isaac Lab configclass conventions |
+| `harness-report-and-viz` | `harness-report-and-viz` | Evaluation reports and episode replays of an AI agent's harness, as standalone HTML |
 
 ## Install
 
@@ -16,6 +17,7 @@ claude plugin marketplace add gunnxx/claude-plugins
 # everywhere
 claude plugin install book-doc@gunnxx-plugins
 claude plugin install python-style@gunnxx-plugins
+claude plugin install harness-report-and-viz@gunnxx-plugins
 
 # per project, from inside an Isaac Lab repo
 claude plugin install isaaclab-style@gunnxx-plugins --scope project

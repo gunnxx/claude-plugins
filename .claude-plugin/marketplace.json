@@ -1,6 +1,6 @@
 {
   "name": "gunnxx-plugins",
-  "description": "Personal Claude Code plugins: book-style docs and Python / Isaac Lab code style.",
+  "description": "Personal Claude Code plugins: book-style docs, agent evaluation reports and Python / Isaac Lab code style.",
   "owner": {
     "name": "gunnxx"
   },
@@ -19,6 +19,11 @@
       "name": "isaaclab-style",
       "source": "./plugins/isaaclab-style",
       "description": "Isaac Lab configclass conventions: subclassing variants, __post_init__ overrides and asset configurations."
+    },
+    {
+      "name": "harness-report-and-viz",
+      "source": "./plugins/harness-report-and-viz",
+      "description": "Evaluation reports and episode replays of an AI agent's harness as standalone HTML pages."
     }
   ]
 }
