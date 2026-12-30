@@ -1,0 +1,8 @@
+{
+  "name": "harness-explainer",
+  "version": "1.0.0",
+  "description": "Explainer pages of how an AI agent's harness works and what its training changes, written from the code and one recorded episode, with a step-by-step viewer of that episode's model requests.",
+  "author": {
+    "name": "gunnxx"
+  }
+}

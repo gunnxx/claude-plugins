@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>game-harness episode viewer</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1c1d1f;--mute:#62666d;--line:#dcdcd6;--accent:#2f6fde;--soft:#eef3fd;
+  --obs:#2f6fde;--tool:#8a5cd0;--goal:#c2410c;--msg:#62666d;--exec:#12805c;--res:#b45309;--code:#f1f1ed}
+:root[data-theme=dark]{--bg:#141517;--panel:#1c1e21;--ink:#e8e8e6;--mute:#9aa0a8;--line:#30343a;--accent:#7aa7ff;--soft:#1d2740;
+  --obs:#7aa7ff;--tool:#b79bf0;--goal:#f59e6b;--msg:#9aa0a8;--exec:#4fd1a5;--res:#fbbf24;--code:#24272b}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px;color:var(--mute)}
+.chip b{color:var(--ink);font-weight:600}
+.chip.ok{border-color:var(--exec);color:var(--exec)}
+.chip.bad{border-color:var(--goal);color:var(--goal)}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar input[type=range]{flex:1;min-width:80px}
+.bar .pos{font-variant-numeric:tabular-nums;color:var(--mute);min-width:150px}
+.spacer{flex:1}
+.seg2{display:inline-flex}.seg2 button{border-radius:0}.seg2 button:first-child{border-radius:6px 0 0 6px}.seg2 button:last-child{border-radius:0 6px 6px 0;border-left:0}
+.seg2 button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.body{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.body .ln{white-space:pre-wrap}
+h3.flow{font-size:15px;text-transform:none;letter-spacing:0;color:var(--ink);margin:22px 0 8px;display:flex;gap:8px;align-items:baseline}
+h3.flow span{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;transform:translateY(-1px)}
+h3.flow small{font-weight:400;color:var(--mute)}
+.body .in{margin:2px 0 2px 28px}
+.body details pre{max-height:60vh}
+details.new{border-color:var(--accent)} details.new>summary{color:var(--accent)}
+summary code{font-weight:400;color:var(--mute);font-size:12px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:280px minmax(0,1fr) minmax(320px,38%)}
+nav{overflow:auto;border-right:1px solid var(--line);background:var(--panel)}
+nav .grp{padding:6px 12px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);position:sticky;top:0;background:var(--panel);border-top:1px solid var(--line)}
+nav a{display:flex;gap:8px;align-items:baseline;padding:3px 12px;color:var(--ink);text-decoration:none;font-size:13px;border-left:3px solid transparent;cursor:pointer}
+nav a:hover{background:var(--soft)}
+nav a.cur{background:var(--soft);border-left-color:var(--accent);font-weight:600}
+nav a small{color:var(--mute);margin-left:auto;font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.k-setup .dot,.k-message .dot{background:var(--msg)} .k-observation .dot{background:var(--obs)}
+.k-act .dot{background:var(--goal)} .k-screen .dot{background:var(--obs)} .k-execute .dot{background:var(--exec)} .k-result .dot{background:var(--res)}
+#detail{overflow:auto;padding:16px 20px 60px}
+#detail h2{margin:0 0 2px;font-size:19px}
+.who{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.sub{color:var(--mute);margin:0 0 14px}
+h3{font-size:13px;margin:18px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;max-height:70vh}
+details{border:1px solid var(--line);border-radius:6px;margin:6px 0;background:var(--panel)}
+summary{cursor:pointer;padding:6px 10px;font-weight:600}
+details>pre{border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px}
+.note{border-left:3px solid var(--goal);background:var(--panel);padding:8px 12px;border-radius:0 6px 6px 0;font-size:15px}
+.say{border-left:3px solid var(--msg);background:var(--panel);padding:8px 12px;border-radius:0 6px 6px 0;font-size:15px}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.imgs{display:grid;grid-template-columns:1fr;gap:8px}
+figure{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#000}
+figure img,figure video{display:block;width:100%;height:auto}
+figcaption{background:var(--panel);color:var(--mute);font-size:12px;padding:2px 8px}
+aside{overflow:auto;border-left:1px solid var(--line);padding:12px;background:var(--panel)}
+aside h3{margin-top:0}
+.vbar{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.vbar .t{font-variant-numeric:tabular-nums;color:var(--mute)}
+.track{position:relative;height:14px;background:var(--code);border:1px solid var(--line);border-radius:4px;overflow:hidden;cursor:pointer}
+.track .seg{position:absolute;top:0;bottom:0;background:var(--exec);opacity:.35}
+.track .head{position:absolute;top:0;bottom:0;width:2px;background:var(--goal)}
+.hint{color:var(--mute);font-size:12px}
+.wide{overflow-x:auto}
+@media(max-width:1100px){main{grid-template-columns:200px minmax(0,1fr)}aside{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}body{height:auto}main{display:grid}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Episode</h1>
+  <div class="chips" id="chips"></div>
+  <span class="spacer"></span>
+  <button id="theme" title="Switch light and dark">Theme</button>
+</header>
+<div class="bar">
+  <button id="prev" title="Previous step (left arrow)">&#9664; Prev</button>
+  <button id="next" title="Next step (right arrow)">Next &#9654;</button>
+  <button id="auto" title="Advance through the steps automatically (space)">&#9654; Auto-play</button>
+  <span class="seg2" role="group" aria-label="View"><button id="vf" title="Readable tables and images">Formatted</button><button id="vr" title="The JSON exactly as it is sent to and returned by the model (r)">Raw</button></span>
+  <input type="range" id="scrub" min="0" value="0" aria-label="Step">
+  <span class="pos" id="pos"></span>
+</div>
+<main>
+  <nav id="nav"></nav>
+  <section id="detail"></section>
+  <aside>
+    <h3>Simulator recording</h3>
+    <div class="imgs" id="videos"></div>
+    <div class="vbar">
+      <button id="replay">Replay act</button>
+      <label>Speed <select id="rate"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
+      <span class="t" id="vt"></span>
+    </div>
+    <div class="track" id="track" title="Episode timeline. Green is the ticks of the selected act. Click to look at any moment."><div class="seg" id="seg"></div><div class="head" id="head"></div></div>
+    <p class="hint" id="vhint"></p>
+  </aside>
+</main>
+<script src="data.js"></script>
+<script>
+const E = window.EPISODE, S = E.steps, FPS = E.fps;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const total = E.result.ticks;
+let cur = 0, auto = false, timer = null, stopAt = null;
+
+// Pretty JSON with arrays of numbers kept on one line
+function pretty(v) {
+  if (typeof v === 'string') return v;
+  return JSON.stringify(v, null, 2).replace(/\[\s+((?:-?[\d.eE+-]+|null|true|false|"[^"\n]{0,24}")(?:,\s+(?:-?[\d.eE+-]+|null|true|false|"[^"\n]{0,24}"))*)\s+\]/g,
+    (m, body) => '[' + body.replace(/\s+/g, ' ') + ']');
+}
+const pre = v => '<pre>' + esc(pretty(v)) + '</pre>';
+const fold = (title, v, open) => `<details${open ? ' open' : ''}><summary>${esc(title)}</summary>${pre(v)}</details>`;
+function kv(obj) {
+  return '<table>' + Object.entries(obj).map(([k, v]) =>
+    `<tr><th>${esc(k)}</th><td class="n">${esc(typeof v === 'object' && v !== null ? JSON.stringify(v) : v)}</td></tr>`).join('') + '</table>';
+}
+const simTime = tick => (tick / FPS).toFixed(2) + ' s';
+const shot = (src, label) => `<div class="imgs one"><figure><a href="${src}" target="_blank"><img src="${src}" alt="${esc(label)}"></a><figcaption>${esc(label)}</figcaption></figure></div>`;
+// Every request sends items 1..m, so item n is input[n - 1]
+const idx = n => n - 1;
+
+const LABEL = {
+  setup: () => 'System prompt and tools',
+  observation: () => 'Goal and start screen',
+  act: s => `Request ${s.request} → act`,
+  execute: s => `Game plays ${s.tick_end - s.tick_start} ticks`,
+  screen: s => `Screen after act ${s.turn}`,
+  result: () => 'Episode result',
+};
+
+// The three actions of one request: send, reply, play
+const flow = (n, text, more) => `<h3 class="flow"><span>${n}</span><div>${text}${more ? ' <small>· ' + more + '</small>' : ''}</div></h3>`;
+function sendSummary(s) {
+  const q = E.requests[s.request], before = s.request > 1 ? E.requests[s.request - 1].input.length : 0, added = q.input.slice(before), u = s.usage;
+  return `<p>The request body holds the system prompt, ${E.tools.length} tool definitions and ${q.input.length} input ${q.input.length === 1 ? 'item' : 'items'}.
+    ${added.length} ${added.length === 1 ? 'is' : 'are'} new since the previous request:</p>
+    <table>${added.map(k => `<tr><th>input[${idx(k)}]</th><td>${esc(about(E.items[k]))}</td></tr>`).join('')}</table>
+    <p class="hint">${u.input_tokens.toLocaleString()} input tokens, of which ${u.cached_input_tokens.toLocaleString()} cached; ${u.output_tokens} output tokens, of which ${u.reasoning_output_tokens} reasoning. The reply started after ${s.reply.first_s} s and was complete after ${s.reply.total_s} s. Sent ${s.at} s after the first request. Press r to see the body as JSON.</p>`;
+}
+function chunkTable(chunk) {
+  return `<table><tr><th>entry</th><th>keys</th><th>buttons</th><th>repeat</th><th>world time</th></tr>${chunk.map((c, i) =>
+    `<tr><td class="n">${i}</td><td class="n">${esc((c.keys || []).join(' + ') || '-')}</td><td class="n">${esc((c.buttons || []).join(' + ') || '-')}</td><td class="n">${c.repeat ?? 1}</td><td class="n">${simTime(c.repeat ?? 1)}</td></tr>`).join('')}</table>`;
+}
+function reasoning(s) {
+  if (!s.reasoning) return '';
+  return '<h3>Reasoning summary returned with the call</h3>' + (s.reasoning.length
+    ? s.reasoning.map(t => `<div class="say">${esc(t)}</div>`).join('')
+    : '<p class="hint">A reasoning item was returned, with an empty summary.</p>');
+}
+
+const VIEW = {
+  setup() {
+    const r = E.request, c = E.codex, h = E.settings;
+    return `<div class="who" style="color:var(--msg)">Harness to model, part of every request</div><h2>System prompt and tool definitions</h2>
+      <p class="sub">The model receives this text and these ${E.tools.length} tool definitions in every request. The run record gives <code>bare = ${esc(c.bare)}</code> and an empty <code>extra_prompt</code>, so the prompt is the shared base text only. The task itself is not here: it is in the first user message.</p>
+      <h3>Request settings</h3>${kv({model: r.model, 'reasoning effort': r.reasoning.effort, 'reasoning summary': r.reasoning.summary, tool_choice: r.tool_choice, parallel_tool_calls: r.parallel_tool_calls, 'text verbosity': r.text.verbosity})}
+      <h3>Loop settings recorded for this session</h3>${kv({agent: h.agent, 'compact at': h.compact_at + ' of the context', 'screens kept at compaction': h.keep_screens, 'built-in tools': h.builtin_tools, 'extra tools': h.extra_tools, max_calls: h.max_calls, max_idle: h.max_idle})}
+      <h3>System prompt (${E.instructions.length.toLocaleString()} characters)</h3>${pre(E.instructions)}
+      <h3>Extra prompt</h3><p class="hint">${c.extra_prompt ? esc(c.extra_prompt) : 'Empty in this run.'}</p>
+      <h3>Tools</h3>${E.tools.map(t => fold(t.name + ': ' + t.description, t.parameters)).join('')}`;
+  },
+  observation(s) {
+    return `<div class="who" style="color:var(--obs)">Harness builds a message, nothing sent yet</div><h2>Build the first message and append it as input[${idx(s.item)}]</h2>
+      <p class="sub">Taken at tick ${s.tick}, before any act. One text and one screen image. This is the only user message of the episode: every later screen arrives as the result of an <code>act</code> call.</p>
+      <h3>Goal text (${s.text.length.toLocaleString()} characters)</h3>${pre(s.text)}
+      <h3>Start screen, as the model sees it</h3>${shot(s.image, s.image)}`;
+  },
+  act(s) {
+    const a = s.arguments, sum = a.chunk.reduce((n, c) => n + (c.repeat ?? 1), 0);
+    return `<div class="who" style="color:var(--goal)">One request, one act</div><h2>Request ${s.request}: the model calls act</h2>
+      <p class="sub">Act ${s.turn}. The model asks for ${sum} ticks (${simTime(sum)} of the world) in ${a.chunk.length} ${a.chunk.length === 1 ? 'entry' : 'entries'}. The game is paused at tick ${s.tick} while this request runs.</p>
+      ${flow(1, `Harness sends request ${s.request}`)}${sendSummary(s)}
+      ${flow(2, 'Model replies with a function_call', 'act')}${reasoning(s)}
+      ${a.reason ? '<h3>Reason written by the model</h3><div class="note">' + esc(a.reason) + '</div>' : ''}
+      <h3>Chunk</h3>${chunkTable(a.chunk)}
+      ${flow(3, 'Harness appends the call and plays it in the game', `the call as input[${idx(s.item)}]`)}<p>The result is appended only after the game has played the act and paused again. The next two steps show the play and the result.</p>`;
+  },
+  execute(s) {
+    const n = s.tick_end - s.tick_start, r = s.record;
+    return `<div class="who" style="color:var(--exec)">Game side, no model involved</div><h2>Game plays ${n} ticks</h2>
+      <p class="sub">Act ${s.turn}. Ticks ${s.tick_start} to ${s.tick_end} (${simTime(s.tick_start)} to ${simTime(s.tick_end)} of the world). The simulator's record gives one command per tick. The video on the right plays this act.</p>
+      <h3>What each entry did</h3>
+      <div class="wide"><table><tr><th>entry</th><th>keys</th><th>buttons</th><th>ticks</th><th>command</th><th>gripper before (m)</th><th>gripper after (m)</th></tr>${s.entries.map(e =>
+        `<tr><td class="n">${e.command}</td><td class="n">${esc((e.keys || []).join(' + ') || '-')}</td><td class="n">${esc((e.buttons || []).join(' + ') || '-')}</td><td class="n">${e.ticks}</td><td class="n">${esc(e.types.join(', '))}</td><td class="n">${esc(JSON.stringify(e.eef_before))}</td><td class="n">${esc(JSON.stringify(e.eef_after))}</td></tr>`).join('')}</table></div>
+      <h3>Outcome</h3>${kv({'steps played': r.steps, 'wall time of the play': r.timing.played_s + ' s', 'screen saved as': r.screen})}
+      <h3>Success check at tick ${s.tick_end}</h3>${kv({...s.check.conditions, success: s.check.success})}
+      <p class="hint">Computed by the simulator's own check and written to the run's record. The model is not sent these values.</p>`;
+  },
+  screen(s) {
+    const last = s.request_next === null;
+    return `<div class="who" style="color:var(--obs)">Harness to model, the result of the act</div><h2>Screen after act ${s.turn}, appended as input[${idx(s.item)}]</h2>
+      <p class="sub">Taken at tick ${s.tick} (${simTime(s.tick)} of the world), with the game paused. It is the <code>function_call_output</code> of the act call: two texts and one image. ${last ? 'No further request was made, because the episode had ended.' : `It goes out with request ${s.request_next}.`}</p>
+      <h3>Texts</h3>${pre(s.texts.join('\n'))}
+      ${s.state ? '<h3>Readings in the text</h3>' + kv({...s.state.proprio, gripper_set_to: s.state.gripper_set_to, sim_time_s: s.state.sim_time_s, acts_left: s.state.acts_left, ticks_left: s.state.ticks_left}) : ''}
+      <h3>Screen, as the model sees it</h3>${shot(s.image, s.image)}`;
+  },
+  result() {
+    const r = E.result, c = E.codex, u = E.usage, k = E.checks;
+    return `<div class="who" style="color:var(--res)">Simulator</div><h2>Episode result: ${r.success ? 'success' : 'failure'}</h2>
+      <p class="sub">The simulator scores the episode with the task's own success check. The model's last tool result said only that the episode had ended.</p>
+      ${kv({success: r.success, ended: r.ended, acts: r.acts, ticks: r.ticks + ' (' + simTime(r.ticks) + ')', task: E.episode.task, seed: E.episode.seed})}
+      <h3>Success conditions over the episode</h3>
+      <table><tr><th>condition</th><th>first tick true</th><th>last tick true</th><th>at the end</th></tr>${Object.entries(k.conditions).map(([name, v]) =>
+        `<tr><td class="n">${esc(name)}</td><td class="n">${esc(v.first_true)}</td><td class="n">${esc(v.last_true)}</td><td class="n">${esc(v.final)}</td></tr>`).join('')}</table>
+      ${fold('Source of the success check', k.source)}
+      <h3>Model use</h3>${kv({'model requests': E.counts.requests, 'tool calls by name': E.counts.calls, 'reasoning items': E.counts.reasoning, 'requests by purpose': E.counts.purposes, 'notes files': E.counts.notes, 'input tokens': u.input_tokens.toLocaleString(), 'of which cached': u.cached_input_tokens.toLocaleString(), 'output tokens': u.output_tokens.toLocaleString(), 'reasoning tokens': u.reasoning_output_tokens, started: c.started, finished: c.finished})}
+      <h3>How the run record says it ended</h3>${pre(c.ended)}
+      ${fold('Episode settings', E.episode)}`;
+  },
+};
+
+// Raw view: the JSON that is sent to the model and the JSON it returns
+// The record keeps each picture as a file; the request carries it as a base64 data URL in image_url
+function wire(v) {
+  if (Array.isArray(v)) return v.map(wire);
+  if (!v || typeof v !== 'object') return v;
+  if (v.type === 'input_image' && v.image_file) {
+    const {image_file, ...rest} = v;
+    return {...rest, image_url: `data:image/jpeg;base64,<the bytes of ${image_file}, not shown>`};
+  }
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, wire(x)]));
+}
+const raw = v => '<pre>' + esc(JSON.stringify(wire(v), null, 2)) + '</pre>';
+function about(it) {
+  if (it.type === 'function_call') return `function_call from the model: ${it.name}`;
+  if (it.type === 'function_call_output') return 'function_call_output from the harness: texts and the screen';
+  if (it.type === 'reasoning') return 'reasoning from the model: summary and encrypted content';
+  if (it.role === 'user') return 'message, role user: the goal and the start screen';
+  return 'message, role ' + it.role;
+}
+let lazy = [];
+function item(label, it, isNew, open, what) {
+  lazy.push(it);
+  return `<details class="${isNew ? 'new' : ''}" data-lazy="${lazy.length - 1}"${open ? ' open' : ''}><summary>${esc(label)} <code>${esc(what || about(it))}${isNew ? ' · new in this request' : ''}</code></summary></details>`;
+}
+function fillLazy() {
+  document.querySelectorAll('#detail details[data-lazy]').forEach(d => {
+    const fill = () => { if (d.open && !d.querySelector('pre')) d.insertAdjacentHTML('beforeend', raw(lazy[+d.dataset.lazy])); };
+    d.addEventListener('toggle', fill); fill();
+  });
+}
+// One request body drawn as a single JSON object, with the prompt, each input item and the tools as rows that open
+function bodyBlock(q, rows, open) {
+  const {model, ...fields} = q;
+  return `<div class="body"><div class="ln">{\n  "model": ${esc(JSON.stringify(model))},</div><div class="in">${item('"instructions"', E.instructions, false, open, `the system prompt, ${E.instructions.length} characters`)}</div><div class="ln">  "input": [</div><div class="in">${rows.join('') || '<span class="hint">no item yet</span>'}</div><div class="ln">  ],</div><div class="in">${item('"tools"', E.tools, false, open, `${E.tools.length} tool definitions`)}</div><div class="ln">${esc(JSON.stringify(fields, null, 2).slice(2, -2))}\n}</div></div>`;
+}
+function requestBody(n) {
+  const q = E.requests[n], before = n > 1 ? E.requests[n - 1].input.length : 0;
+  const rows = q.input.map((k, i) => item(`input[${i}]`, E.items[k], i >= before, i >= before));
+  return `<p class="hint">The body of POST /responses. The whole conversation is sent again. Items with a blue border are new since request ${n - 1}; click any other row to open it.</p>${bodyBlock(q.fields, rows)}`;
+}
+const RAW = {
+  setup() {
+    return `<div class="who" style="color:var(--msg)">Raw view</div><h2>Fixed parts of every request body</h2>
+      <p class="sub">Every request to the model is one JSON body. The system prompt is the <code>instructions</code> field and the tool definitions are the <code>tools</code> field. The goal, the calls and their results go in <code>input</code>. Nothing is sent at this step; the first request goes out after the first message is built.</p>
+      ${bodyBlock(E.request, [], true)}
+      <h3>Loop settings recorded for this session</h3>${raw(E.settings)}`;
+  },
+  observation(s) {
+    return `<div class="who" style="color:var(--obs)">Raw view</div><h2>The first message: one user message</h2>
+      <p class="sub">The harness puts this item at the start of the <code>input</code> list. Nothing is sent yet; it goes out in the next step's request.</p>
+      <h3>Appended as input[${idx(s.item)}]</h3>${raw(E.items[s.item])}`;
+  },
+  act(s) {
+    return `<div class="who" style="color:var(--goal)">Raw view</div><h2>Request ${s.request}: the model calls act</h2>
+      <p class="sub">Act ${s.turn}. The call and its result are linked by the same <code>call_id</code>.</p>
+      ${flow(1, `Harness sends request ${s.request}`)}${requestBody(s.request)}
+      ${s.reasoning_item ? flow(2, 'Model replies with a reasoning item and a function_call', `appended as input[${idx(s.reasoning_item)}] and input[${idx(s.item)}]`) + raw(E.items[s.reasoning_item]) : flow(2, 'Model replies with a function_call', `appended as input[${idx(s.item)}]`)}${raw(E.items[s.item])}
+      ${flow(3, 'Harness plays the act in the game')}<p>No item is appended until the game has paused again.</p>
+      <h3>Reply record</h3>${raw(s.reply)}`;
+  },
+  execute(s) {
+    return `<div class="who" style="color:var(--exec)">Raw view</div><h2>Game plays: no request to the model</h2>
+      <p class="sub">Act ${s.turn}, ticks ${s.tick_start} to ${s.tick_end}. The harness stores this row in <code>acts.jsonl</code>. The simulator stores one row per tick in <code>ticks.jsonl</code> and <code>checks.jsonl</code>; the last tick of this act is shown, without the simulator's 176 state numbers.</p>
+      <h3>acts.jsonl, act ${s.turn}</h3>${raw(s.record)}
+      <h3>ticks.jsonl, tick ${s.tick_end}</h3>${raw(s.tick_row)}
+      <h3>checks.jsonl, tick ${s.tick_end}</h3>${raw(s.check)}`;
+  },
+  screen(s) {
+    return `<div class="who" style="color:var(--obs)">Raw view</div><h2>Result of act ${s.turn}: one function_call_output</h2>
+      <p class="sub">The harness appends this item to the end of the <code>input</code> list. ${s.request_next === null ? 'No further request was made.' : `It goes out in request ${s.request_next}.`}</p>
+      <h3>Appended as input[${idx(s.item)}]</h3>${raw(E.items[s.item])}`;
+  },
+  result() {
+    return `<div class="who" style="color:var(--res)">Raw view</div><h2>Episode result files</h2>
+      <p class="sub">Written by the simulator side of the run. They are not sent to the model.</p>
+      <h3>robocasa365/result.json</h3>${raw(E.result)}
+      <h3>robocasa365/record/checks.json</h3>${raw(E.checks)}
+      <h3>codex.json, without the prompt texts</h3>${raw(E.codex)}`;
+  },
+};
+let mode = localStorage.getItem('gh-view') || 'formatted';
+function setMode(m) {
+  mode = m; localStorage.setItem('gh-view', m);
+  $('vf').classList.toggle('on', m === 'formatted'); $('vr').classList.toggle('on', m === 'raw');
+  const top = $('detail').scrollTop; show(); $('detail').scrollTop = top;
+}
+function show() { const s = S[cur]; lazy = []; $('detail').innerHTML = (mode === 'raw' ? RAW : VIEW)[s.kind](s); fillLazy(); }
+
+// Video: frame n of the recording is the world after tick n
+const vids = E.videos.map(v => {
+  const f = document.createElement('figure');
+  f.innerHTML = `<video src="${v.src}" muted playsinline preload="auto"></video><figcaption>${v.label}</figcaption>`;
+  $('videos').appendChild(f);
+  return f.firstChild;
+});
+function seek(tick) { vids.forEach(v => { v.pause(); v.currentTime = Math.min(tick, total) / FPS + 0.001; }); stopAt = null; paint(tick / FPS); }
+function play(from, to) {
+  const rate = +$('rate').value;
+  vids.forEach(v => { v.currentTime = from / FPS + 0.001; v.playbackRate = rate; });
+  stopAt = to / FPS;
+  vids.forEach(v => v.play().catch(() => {}));
+}
+function paint(t) {
+  $('vt').textContent = `tick ${Math.round(t * FPS)} / ${total}  (${t.toFixed(2)} s)`;
+  $('head').style.left = (100 * t * FPS / total) + '%';
+}
+function tick() {
+  if (vids.length && stopAt !== null) {
+    const t = vids[0].currentTime;
+    paint(Math.min(t, stopAt));
+    if (t >= stopAt || vids[0].ended) {
+      vids.forEach(v => v.pause()); stopAt = null;
+      if (auto) timer = setTimeout(() => go(cur + 1), 500);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function go(i) {
+  if (i < 0 || i >= S.length) { setAuto(false); return; }
+  clearTimeout(timer);
+  cur = i;
+  const s = S[i];
+  show();
+  $('detail').scrollTop = 0;
+  document.querySelectorAll('nav a').forEach((a, k) => a.classList.toggle('cur', k === i));
+  const a = document.querySelectorAll('nav a')[i];
+  if (a) a.scrollIntoView({block: 'nearest'});
+  $('scrub').value = i;
+  $('pos').textContent = `Step ${i + 1} of ${S.length}` + (s.turn > 0 ? ` · act ${s.turn}` : '');
+  $('prev').disabled = i === 0; $('next').disabled = i === S.length - 1;
+  history.replaceState(null, '', '#' + i);
+
+  // The green band marks the ticks of the selected act
+  const ex = S.find(x => x.kind === 'execute' && x.turn === s.turn && s.kind !== 'setup' && s.kind !== 'result');
+  $('seg').style.left = ex ? (100 * ex.tick_start / total) + '%' : '0';
+  $('seg').style.width = ex ? (100 * (ex.tick_end - ex.tick_start) / total) + '%' : '0';
+  $('replay').disabled = s.kind !== 'execute';
+
+  if (s.kind === 'execute') {
+    $('vhint').textContent = 'Playing the ticks of this act.';
+    play(s.tick_start, s.tick_end);
+  } else {
+    $('vhint').textContent = s.kind === 'result' ? 'Paused at the last frame.' : 'Paused at the tick of this step. The world does not move while the model is thinking; the game is paused.';
+    seek(s.tick);
+    if (auto) timer = setTimeout(() => go(cur + 1), 1800);
+  }
+}
+function setAuto(on) {
+  auto = on; clearTimeout(timer);
+  $('auto').innerHTML = on ? '&#10073;&#10073; Pause' : '&#9654; Auto-play';
+  if (on) go(cur === S.length - 1 ? 0 : cur);
+}
+
+// Build the page
+S.unshift({kind: 'setup', turn: -1, tick: 0});
+const res = E.result;
+$('title').textContent = `RoboCasa ${E.episode.task} · seed ${E.episode.seed}`;
+document.title = $('title').textContent + ' · episode viewer';
+$('chips').innerHTML = [
+  `<span class="chip ${res.success ? 'ok' : 'bad'}"><b>${res.success ? 'Success' : 'Failure'}</b> · ${esc(res.ended)}</span>`,
+  `<span class="chip"><b>${res.acts}</b> acts</span>`,
+  `<span class="chip"><b>${E.counts.requests}</b> model requests</span>`,
+  `<span class="chip"><b>${res.ticks}</b> ticks (${simTime(res.ticks)})</span>`,
+  `<span class="chip">${esc(E.codex.model)} · ${esc(E.codex.effort)}</span>`,
+  `<span class="chip">bare ${esc(E.codex.bare)}</span>`,
+].join('');
+let navHtml = '', lastTurn = null;
+S.forEach((s, i) => {
+  if (s.kind !== 'setup' && s.kind !== 'result' && s.turn !== lastTurn) { navHtml += `<div class="grp">${s.turn === 0 ? 'Start' : 'Act ' + s.turn}</div>`; lastTurn = s.turn; }
+  if (s.kind === 'setup') navHtml += '<div class="grp">Before the episode</div>';
+  if (s.kind === 'result') navHtml += '<div class="grp">End</div>';
+  navHtml += `<a class="k-${s.kind}" data-i="${i}"><span class="dot"></span>${esc(LABEL[s.kind](s))}<small>${i + 1}</small></a>`;
+});
+$('nav').innerHTML = navHtml;
+$('nav').addEventListener('click', e => { const a = e.target.closest('a'); if (a) { setAuto(false); go(+a.dataset.i); } });
+$('scrub').max = S.length - 1;
+$('scrub').addEventListener('input', e => { setAuto(false); go(+e.target.value); });
+$('prev').onclick = () => { setAuto(false); go(cur - 1); };
+$('next').onclick = () => { setAuto(false); go(cur + 1); };
+$('auto').onclick = () => setAuto(!auto);
+$('vf').onclick = () => setMode('formatted'); $('vr').onclick = () => setMode('raw');
+$('vf').classList.toggle('on', mode === 'formatted'); $('vr').classList.toggle('on', mode === 'raw');
+$('replay').onclick = () => { const s = S[cur]; if (s.kind === 'execute') play(s.tick_start, s.tick_end); };
+$('rate').onchange = () => vids.forEach(v => v.playbackRate = +$('rate').value);
+$('track').onclick = e => { setAuto(false); const r = $('track').getBoundingClientRect(); seek(Math.round(total * (e.clientX - r.left) / r.width)); };
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select')) return;
+  if (e.key === 'ArrowRight') { setAuto(false); go(cur + 1); }
+  else if (e.key === 'ArrowLeft') { setAuto(false); go(cur - 1); }
+  else if (e.key === ' ') { e.preventDefault(); setAuto(!auto); }
+  else if (e.key === 'r') setMode(mode === 'raw' ? 'formatted' : 'raw');
+});
+const root = document.documentElement;
+root.dataset.theme = localStorage.getItem('gh-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+$('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('gh-theme', root.dataset.theme); };
+requestAnimationFrame(tick);
+go(Math.min(+location.hash.slice(1) || 0, S.length - 1));
+</script>
+</body>
+</html>

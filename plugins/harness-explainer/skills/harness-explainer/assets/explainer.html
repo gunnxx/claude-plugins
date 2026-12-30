@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How NAME works</title>
+<meta name="claude:search" content="ONE PARAGRAPH: what the page explains, its two parts, and the words a person would search it by.">
+<script>
+  /* Apply a saved choice before first paint. Storage may be unavailable; the page works without it. */
+  try { var t = localStorage.getItem('hx-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+
+<style>
+  /* Layout idea: one 70ch reading column, each section headed by the source file it walks through.
+     Learned things are tinted with the accent; the model and the game are grey; fixed code is plain. */
+  :root {
+    --paper: #f5f7f9;
+    --surface: #ffffff;
+    --ink: #18212d;
+    --muted: #586474;
+    --rule: #d5dbe3;
+    --accent: #0a6c86;
+    --accent-soft: #e2f1f5;
+    --code-bg: #e9edf2;
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: "Avenir Next", "Segoe UI Semibold", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #11161d; --surface: #19202a; --ink: #e1e7ee; --muted: #9aa7b6; --rule: #2e3947;
+      --accent: #62c6de; --accent-soft: #16323b; --code-bg: #232c38;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #11161d; --surface: #19202a; --ink: #e1e7ee; --muted: #9aa7b6; --rule: #2e3947;
+    --accent: #62c6de; --accent-soft: #16323b; --code-bg: #232c38;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.6; }
+
+  .bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+         padding: 0.6rem max(16px, calc((100% - 70ch) / 2)); background: var(--paper); border-bottom: 1px solid var(--rule); }
+  .bar-name { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; }
+  .toggle { font: inherit; font-size: 0.875rem; padding: 0.35rem 0.8rem; color: var(--ink); background: var(--surface);
+            border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; }
+  .toggle:hover { border-color: var(--accent); }
+  .toggle:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  main { max-width: calc(70ch + 32px); margin: 0 auto; padding: 2.5rem 16px 5rem; }
+  h1, h2 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; }
+  h1 { font-size: 2rem; margin: 0 0 0.75rem; letter-spacing: -0.01em; }
+  h2 { font-size: 1.4rem; margin: 0 0 0.75rem; }
+  h3 { font-size: 1rem; margin: 1.5rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  section { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+  .lead { font-size: 1.15rem; }
+  .file { display: block; margin-bottom: 0.4rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); overflow-wrap: anywhere; }
+  a { color: var(--accent); }
+  code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+  ol, ul { margin: 0 0 1rem; padding-left: 1.4rem; }
+  li { margin-bottom: 0.5rem; }
+  li::marker { color: var(--muted); }
+
+  .toc { display: grid; gap: 0.25rem; margin: 0; padding: 1rem 1.25rem; list-style: none;
+         background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 0.95rem; }
+  .toc li { margin: 0; }
+  .toc a { text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .part-name { margin: 1.5rem 0 0.4rem; font-weight: 600; }
+
+  .scroll { overflow-x: auto; margin: 0 0 1rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; min-width: 34rem; font-size: 0.92rem; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--rule); }
+  th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  figure { margin: 1.5rem 0; }
+  figure.wide { width: min(920px, calc(100vw - 32px)); position: relative; left: 50%; transform: translateX(-50%); }
+  figure.wide figcaption { max-width: 70ch; margin: 0 auto; }
+  table.names td:nth-child(2) code { white-space: nowrap; }
+  figure .scroll { padding: 0.75rem; }
+  figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  figcaption { font-size: 0.9rem; color: var(--muted); }
+  svg text { font-family: var(--font-body); font-size: 13px; fill: var(--ink); }
+  svg .t-b { font-weight: 600; font-size: 14px; }
+  svg .t-s { font-size: 12px; fill: var(--muted); }
+  svg .t-learn { fill: var(--accent); font-weight: 600; }
+  svg .bx { fill: var(--surface); stroke: var(--muted); stroke-width: 1.25; }
+  svg .bx-out { fill: var(--code-bg); stroke: var(--muted); stroke-width: 1.25; }
+  svg .bx-learn { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.75; stroke-dasharray: 7 4; }
+  svg .ln { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+  svg .ah { fill: var(--muted); }
+  svg .mk { fill: var(--accent); }
+  svg .mk-t { fill: var(--paper); font-weight: 600; font-size: 13px; }
+
+  .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.6rem; margin: 0 0 1rem; font-size: 0.92rem; }
+  .kind { border-radius: 8px; padding: 0.7rem 0.9rem; border: 1px solid var(--muted); background: var(--surface); }
+  .kind b { display: block; }
+  .kind.k-learn { background: var(--accent-soft); border: 2px dashed var(--accent); }
+  .kind.k-out { background: var(--code-bg); }
+
+  /* one request, part by part */
+  .req { display: flex; flex-direction: column; gap: 0.75rem; margin: 0 0 1rem; }
+  .part { border: 1px solid var(--muted); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .part > h3 { margin: 0; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+  .part > h3 span { font-weight: 400; color: var(--muted); font-size: 0.88rem; }
+  .row { padding: 0.5rem 0.75rem; font-size: 0.9rem; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+  .row:first-child { border-top: 0; }
+  .row .who { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); display: block; margin-bottom: 2px; }
+  .row.slot { background: var(--accent-soft); border: 2px dashed var(--accent); margin: 0.5rem 0.75rem; border-radius: 6px; }
+  .row.slot .who { color: var(--accent); font-weight: 600; }
+  .row pre { background: none; padding: 0; margin: 0; }
+
+  pre { margin: 0.5rem 0 1rem; padding: 0.75rem; overflow-x: auto; background: var(--code-bg); border-radius: 6px;
+        font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #loop pre { white-space: pre; font-size: 12px; }
+  .trace { list-style: none; margin: 1.5rem 0; padding: 0; counter-reset: ev; }
+  .trace > li { counter-increment: ev; position: relative; margin: 0 0 0 0.9rem; padding: 0 0 1.5rem 2.75rem; border-left: 2px solid var(--rule); }
+  .trace > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .trace > li::before { content: counter(ev); position: absolute; left: -0.95rem; top: 0; width: 1.8rem; height: 1.8rem;
+        display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 2px solid var(--rule);
+        font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .trace h3 { margin: 0.2rem 0 0.4rem; }
+  .trace p { margin-bottom: 0.5rem; }
+  .trace table { min-width: 30rem; font-variant-numeric: tabular-nums; }
+  .lane { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--rule);
+        font-size: 0.75rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); background: var(--surface); }
+  .lane.l-model { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .rec { font-size: 0.85rem; color: var(--muted); }
+  details { margin-top: 0.25rem; }
+  summary { cursor: pointer; font-size: 0.9rem; color: var(--accent); }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .note { padding: 0.85rem 1rem; margin: 0 0 1rem; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; }
+  .note p:last-child { margin-bottom: 0; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.875rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<!-- Skeleton of an explainer page. One example of each component follows; copy, fill and delete.
+     Text in CAPITALS is a placeholder: scripts/check_page.py fails while one is left. -->
+
+<div class="bar">
+  <span class="bar-name">How NAME works</span>
+  <button class="toggle" id="theme-toggle" type="button">Dark mode</button>
+</div>
+
+<main>
+  <h1>How NAME works</h1>
+  <p class="lead">WHAT THE HARNESS IS, in one sentence. WHAT TRAINING EDITS, in one sentence. The language model's weights are not trained.</p>
+  <p>This page has two parts. Part 1 explains what is trained, who makes the changes, and how the changes are tested. Part 2 follows the code through a single recorded episode, NAME OF THE EPISODE.</p>
+
+  <p class="part-name">Part 1. What is trained, and how training works</p>
+  <ol class="toc" aria-label="Contents of part 1, training">
+    <li><a href="#roles">What is trained, and who changes it</a></li>
+    <li><a href="#trained">Where the trained files are used at run time</a></li>
+  </ol>
+  <p class="part-name">Part 2. How the code runs one episode</p>
+  <ol class="toc" aria-label="Contents of part 2, running one episode">
+    <li><a href="#runtime">Overview of one episode</a></li>
+    <li><a href="#loop">The nested loops, with code</a></li>
+    <li><a href="#step-1">Step 1. TITLE</a></li>
+    <li><a href="#trace">One recorded episode, event by event</a></li>
+  </ol>
+
+  <section id="roles">
+    <span class="file">FILES THIS SECTION WAS WRITTEN FROM · separated by a middle dot</span>
+    <h2>What is trained, and who changes it</h2>
+    <p>FIRST SENTENCE STATES THE POINT OF THE SECTION.</p>
+
+    <!-- The legend of the three kinds, once, before the first figure -->
+    <div class="kinds">
+      <div class="kind"><b>Fixed: plain outline</b>Code and text that people wrote. Training never changes it.</div>
+      <div class="kind k-learn"><b>Learned: tinted, dashed</b>Text or code that a model writes during training.</div>
+      <div class="kind k-out"><b>Outside: grey</b>The model and the environment.</div>
+    </div>
+
+    <!-- A figure. Classes: bx fixed, bx-learn learned, bx-out outside, ln line, ah arrow head,
+         t-b box title, t-s small label, mk and mk-t a numbered mark. viewBox 880 wide. -->
+    <figure class="wide">
+      <div class="scroll">
+        <svg viewBox="0 0 880 150" role="img" aria-label="DESCRIBE THE FIGURE IN ONE SENTENCE">
+          <defs><marker id="arrow-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+          <rect class="bx" x="40" y="40" width="200" height="80" rx="6"/>
+          <text x="140" y="76" text-anchor="middle" class="t-b">Context</text>
+          <text x="140" y="96" text-anchor="middle" class="t-s">instructions, tools, messages</text>
+          <path class="ln" d="M240 80 H340" marker-end="url(#arrow-1)"/>
+          <text x="290" y="71" text-anchor="middle" class="t-s">request</text>
+          <rect class="bx-out" x="340" y="40" width="200" height="80" rx="6"/>
+          <text x="440" y="85" text-anchor="middle" class="t-b">Model</text>
+          <path class="ln" d="M540 80 H640" marker-end="url(#arrow-1)"/>
+          <rect class="bx-learn" x="640" y="40" width="200" height="80" rx="6"/>
+          <text x="740" y="85" text-anchor="middle" class="t-b">A learned part</text>
+          <g><circle class="mk" cx="640" cy="40" r="12"/><text class="mk-t" x="640" y="44.5" text-anchor="middle">1</text></g>
+        </svg>
+      </div>
+      <figcaption>WHAT THE READER SHOULD TAKE FROM THE FIGURE, with the source file in <code>code</code>.</figcaption>
+    </figure>
+
+    <p>The table lists who decides each part of the setup.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Layer</th><th>Decided by</th><th>Examples</th></tr></thead>
+        <tbody>
+          <tr><td>Edited in training</td><td>WHO</td><td>WHAT</td></tr>
+          <tr><td>Fixed frame</td><td>People</td><td>WHAT</td></tr>
+          <tr><td>Never changed</td><td>Nobody</td><td>Model weights, WHAT ELSE</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="trained">
+    <span class="file">FILES</span>
+    <h2>Where the trained files are used at run time</h2>
+    <p>POINT OF THE SECTION.</p>
+
+    <!-- One request, part by part: plain rows are copied from the recorded run, slot rows are what training fills -->
+    <div class="req">
+      <div class="part">
+        <h3>1. Instructions <span>the system prompt</span></h3>
+        <div class="row"><span class="who">fixed · FILE</span><pre>TEXT COPIED FROM THE RECORDED RUN</pre></div>
+        <div class="row slot"><span class="who">learned · WHICH PART</span>WHAT MAY GO HERE. Mark an invented example as invented.</div>
+      </div>
+    </div>
+
+    <!-- What the page could not establish goes in a note, next to the claim it limits -->
+    <div class="note">
+      <p>WHAT WAS NOT SEEN OR VERIFIED, AND WHY.</p>
+    </div>
+  </section>
+
+  <section id="runtime">
+    <span class="file">FILES</span>
+    <h2>Overview of one episode</h2>
+    <p>POINT OF THE SECTION.</p>
+  </section>
+
+  <section id="loop">
+    <span class="file">FILES</span>
+    <h2>The nested loops, with code</h2>
+    <p>An episode is N loops, one inside the other. The snippets are shortened; line numbers are for commit COMMIT.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Loop</th><th>Where</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>1. Per WHAT</td><td><code>FILE:LINE</code>, <code>FUNCTION</code></td><td>WHAT</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Loop 1. TITLE</h3>
+<pre>def FUNCTION(ARGS):
+    while True:
+        STATEMENT                                  # the comment says what the reader should notice</pre>
+    <h3>Numbers from the recorded episode</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Requests to the model</td><td>COUNT</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="step-1">
+    <span class="file">FILE (FUNCTION)</span>
+    <h2>Step 1. TITLE</h2>
+    <p>POINT OF THE STEP.</p>
+    <ol>
+      <li><strong>VERB.</strong> WHAT HAPPENS.</li>
+    </ol>
+  </section>
+
+  <section id="trace">
+    <span class="file">PATH OF THE RUN FOLDER</span>
+    <h2>One recorded episode, event by event</h2>
+    <p>The list below shows what happened, in order, in the recorded episode. Every value is copied from the files the run wrote.</p>
+    <!-- Each event: who acted (lane), a sentence heading, what happened, where it is recorded, the raw record -->
+    <ol class="trace">
+      <li>
+        <span class="lane">Launcher</span>
+        <h3>WHAT HAPPENED, as a sentence</h3>
+        <p>DETAIL WITH THE REAL NUMBERS.</p>
+        <p class="rec">Recorded in <code>FILE</code></p>
+        <details><summary>FILE</summary>
+<pre>RAW RECORD</pre></details>
+      </li>
+      <li>
+        <span class="lane l-model">Model</span>
+        <h3>Request 1: WHAT THE MODEL CALLED</h3>
+        <p>DETAIL.</p>
+<pre>TOOL NAME {ARGUMENTS}</pre>
+      </li>
+    </ol>
+  </section>
+
+  <footer>
+    Written from REPOSITORY at commit COMMIT and the run record named above, DATE.
+  </footer>
+</main>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var button = document.getElementById('theme-toggle');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var set = root.getAttribute('data-theme');
+      if (set === 'light' || set === 'dark') return set;
+      return prefersDark.matches ? 'dark' : 'light';
+    }
+    function label() { button.textContent = current() === 'dark' ? 'Light mode' : 'Dark mode'; }
+    button.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('hx-theme', next); } catch (e) {}
+      label();
+    });
+    if (prefersDark.addEventListener) prefersDark.addEventListener('change', label);
+    label();
+  })();
+</script>
+</body>
+</html>
